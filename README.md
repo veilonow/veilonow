@@ -14,7 +14,7 @@
   <a href="https://github.com/veilonow/veilonow/releases/latest"><img src="https://img.shields.io/github/downloads/veilonow/veilonow/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
   <a href="https://pkg.go.dev/github.com/veilonow/veilonow/v3"><img src="https://pkg.go.dev/badge/github.com/veilonow/veilonow/v3.svg" alt="Go Reference"></a>
-  <a href="https://docs.veilonow.io"><img src="https://img.shields.io/badge/docs-docs.veilonow.io-22d3ee" alt="Documentation"></a>
+  <a href="https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en"><img src="https://img.shields.io/badge/docs-on%20GitHub-22d3ee" alt="Documentation"></a>
 </p>
 
 **Veilo** is an advanced, open-source web control panel for managing [Xray-core](https://github.com/XTLS/Xray-core) servers. It provides a clean, multi-language interface for deploying, configuring, and monitoring a wide range of proxy and VPN protocols — from a single VPS to multi-node deployments.
@@ -99,7 +99,7 @@ During installation a random username, password, and access path are generated. 
 
 Every release asset is published with a `.sha256` sum next to it. Both `install.sh` and the updater verify the archive against that sum and abort on a mismatch.
 
-For full documentation — installation, configuration, operations, and the complete API reference — visit **[docs.veilonow.io](https://docs.veilonow.io)**.
+For full documentation — installation, configuration, operations, and the complete API reference — visit **[the docs folder](https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en)**.
 
 ### Unattended install
 
@@ -179,7 +179,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/veilonow/veilono
 | `VEILO_NODE_TOKEN_KEY_FILE` | JSON keyring (mode `0600`) holding the active key id and its base64 32-byte keys | `/etc/veilo/node_token_key.json` |
 | `VEILO_NODE_TOKEN_KEY` | A single base64 32-byte key, used only when the key file cannot be loaded | — |
 
-The complete list is on the [environment variables reference](https://docs.veilonow.io/docs/reference/env-vars).
+The complete list is on the [environment variables reference](https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en/reference/env-vars.mdx).
 
 ## Supported Languages
 

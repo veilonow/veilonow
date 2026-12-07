@@ -14,7 +14,7 @@
   <a href="https://github.com/veilonow/veilonow/releases/latest"><img src="https://img.shields.io/github/downloads/veilonow/veilonow/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
   <a href="https://pkg.go.dev/github.com/veilonow/veilonow/v3"><img src="https://pkg.go.dev/badge/github.com/veilonow/veilonow/v3.svg" alt="Go Reference"></a>
-  <a href="https://docs.veilonow.io"><img src="https://img.shields.io/badge/docs-docs.veilonow.io-22d3ee" alt="Documentation"></a>
+  <a href="https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en"><img src="https://img.shields.io/badge/docs-on%20GitHub-22d3ee" alt="Documentation"></a>
 </p>
 
 **Veilo** es un panel de control web avanzado y de código abierto para gestionar servidores [Xray-core](https://github.com/XTLS/Xray-core). Ofrece una interfaz limpia y multilingüe para desplegar, configurar y monitorear una amplia gama de protocolos de proxy y VPN — desde un único VPS hasta despliegues multinodo.
@@ -93,7 +93,7 @@ Durante la instalación se generan un nombre de usuario, una contraseña y una r
 
 Cada recurso de la publicación se publica con una suma `.sha256` junto a él. Tanto `install.sh` como el actualizador verifican el archivo contra esa suma y abortan si no coincide.
 
-Para la documentación completa —instalación, configuración, operación y la referencia completa de la API— visita **[docs.veilonow.io](https://docs.veilonow.io)**.
+Para la documentación completa —instalación, configuración, operación y la referencia completa de la API— visita **[the docs folder](https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en)**.
 
 ### Instalación desatendida
 
@@ -173,7 +173,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/veilonow/veilono
 | `VEILO_NODE_TOKEN_KEY_FILE` | Llavero JSON (modo `0600`) con el id de la clave activa y sus claves de 32 bytes en base64 | `/etc/veilo/node_token_key.json` |
 | `VEILO_NODE_TOKEN_KEY` | Una única clave de 32 bytes en base64, usada solo si no se puede cargar el archivo de claves | — |
 
-La lista completa está en la [referencia de variables de entorno](https://docs.veilonow.io/docs/reference/env-vars).
+La lista completa está en la [referencia de variables de entorno](https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en/reference/env-vars.mdx).
 
 ## Idiomas Compatibles
 

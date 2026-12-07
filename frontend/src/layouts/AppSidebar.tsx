@@ -21,7 +21,6 @@ import {
   MoonOutlined,
   PushpinFilled,
   PushpinOutlined,
-  ReadOutlined,
   SafetyOutlined,
   SearchOutlined,
   SettingOutlined,
@@ -43,7 +42,6 @@ import './AppSidebar.css';
 // The palette listens for Ctrl as well as Cmd, so the chip must not show a
 // Mac glyph to the Linux and Windows operators who are most of this panel's.
 const SHORTCUT_MODIFIER = /Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
-const DOCS_URL = 'https://docs.veilonow.io/';
 const REPO_URL = 'https://github.com/veilonow/veilonow';
 const LOGOUT_KEY = '__logout__';
 const RAIL_WIDTH = 72;
@@ -51,21 +49,6 @@ const SIDER_WIDTH = 220;
 const SIDEBAR_PINNED_KEY = 'sidebar-pinned';
 
 let hoveredAcrossRemounts = false;
-
-function DocsButton({ ariaLabel }: { ariaLabel: string }) {
-  return (
-    <a
-      href={DOCS_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="sidebar-docs"
-      aria-label={ariaLabel}
-      title={ariaLabel}
-    >
-      <ReadOutlined aria-hidden />
-    </a>
-  );
-}
 
 function VersionBadge({ version, collapsed }: { version: string; collapsed?: boolean }) {
   if (!version) return null;
@@ -373,7 +356,6 @@ export default function AppSidebar() {
               >
                 {pinned ? <PushpinFilled aria-hidden /> : <PushpinOutlined aria-hidden />}
               </button>
-              <DocsButton ariaLabel={t('menu.docs') || 'Documentation'} />
               <ThemeCycleButton
                 id="theme-cycle"
                 mode={mode}
@@ -451,7 +433,6 @@ export default function AppSidebar() {
             <span className="drawer-brand">Veilo</span>
           </div>
           <div className="drawer-header-actions">
-            <DocsButton ariaLabel={t('menu.docs') || 'Documentation'} />
             <ThemeCycleButton
               id="theme-cycle-drawer"
               mode={mode}

@@ -14,7 +14,7 @@
   <a href="https://github.com/veilonow/veilonow/releases/latest"><img src="https://img.shields.io/github/downloads/veilonow/veilonow/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
   <a href="https://pkg.go.dev/github.com/veilonow/veilonow/v3"><img src="https://pkg.go.dev/badge/github.com/veilonow/veilonow/v3.svg" alt="Go Reference"></a>
-  <a href="https://docs.veilonow.io"><img src="https://img.shields.io/badge/docs-docs.veilonow.io-22d3ee" alt="Documentation"></a>
+  <a href="https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en"><img src="https://img.shields.io/badge/docs-on%20GitHub-22d3ee" alt="Documentation"></a>
 </p>
 
 **Veilo** یک پنل کنترل وب پیشرفته و متن‌باز برای مدیریت سرورهای [Xray-core](https://github.com/XTLS/Xray-core) است. این پنل یک رابط کاربری تمیز و چندزبانه برای استقرار، پیکربندی و نظارت بر طیف گسترده‌ای از پروتکل‌های پراکسی و VPN ارائه می‌دهد — از یک VPS تکی تا استقرارهای چندنودی.
@@ -93,7 +93,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/veilonow/veilonow/main/install
 
 هر فایل انتشار به‌همراه یک جمع کنترلی `.sha256` در کنارش منتشر می‌شود. هم `install.sh` و هم به‌روزرسان، آرشیو را در برابر آن جمع کنترلی بررسی می‌کنند و در صورت عدم تطابق متوقف می‌شوند.
 
-برای مستندات کامل — نصب، پیکربندی، بهره‌برداری و مرجع کامل API — به **[docs.veilonow.io](https://docs.veilonow.io/fa)** مراجعه کنید.
+برای مستندات کامل — نصب، پیکربندی، بهره‌برداری و مرجع کامل API — به **[the docs folder](https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en)** مراجعه کنید.
 
 ### نصب بدون نظارت
 
@@ -173,7 +173,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/veilonow/veilono
 | `VEILO_NODE_TOKEN_KEY_FILE` | حلقه‌کلید JSON (با دسترسی `0600`) شامل شناسه‌ی کلید فعال و کلیدهای ۳۲ بایتی base64 | `/etc/veilo/node_token_key.json` |
 | `VEILO_NODE_TOKEN_KEY` | یک کلید ۳۲ بایتی base64 که تنها در صورت بارگذاری‌نشدن فایل کلید استفاده می‌شود | — |
 
-فهرست کامل در [مرجع متغیرهای محیطی](https://docs.veilonow.io/fa/docs/reference/env-vars) موجود است.
+فهرست کامل در [مرجع متغیرهای محیطی](https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en/docs/reference/env-vars) موجود است.
 
 ## زبان‌های پشتیبانی‌شده
 

@@ -14,7 +14,7 @@
   <a href="https://github.com/veilonow/veilonow/releases/latest"><img src="https://img.shields.io/github/downloads/veilonow/veilonow/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
   <a href="https://pkg.go.dev/github.com/veilonow/veilonow/v3"><img src="https://pkg.go.dev/badge/github.com/veilonow/veilonow/v3.svg" alt="Go Reference"></a>
-  <a href="https://docs.veilonow.io"><img src="https://img.shields.io/badge/docs-docs.veilonow.io-22d3ee" alt="Documentation"></a>
+  <a href="https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en"><img src="https://img.shields.io/badge/docs-on%20GitHub-22d3ee" alt="Documentation"></a>
 </p>
 
 **Veilo** — продвинутая веб-панель управления с открытым исходным кодом для управления серверами [Xray-core](https://github.com/XTLS/Xray-core). Она предоставляет аккуратный многоязычный интерфейс для развёртывания, настройки и мониторинга широкого спектра протоколов прокси и VPN — от одного VPS до развёртываний с несколькими узлами.
@@ -93,7 +93,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/veilonow/veilonow/main/install
 
 Каждый файл релиза публикуется вместе с контрольной суммой `.sha256`. И `install.sh`, и программа обновления сверяют архив с этой суммой и прерывают работу при несовпадении.
 
-Полную документацию — установка, настройка, эксплуатация и полный справочник API — смотрите на **[docs.veilonow.io](https://docs.veilonow.io/ru)**.
+Полную документацию — установка, настройка, эксплуатация и полный справочник API — смотрите на **[the docs folder](https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en)**.
 
 ### Автоматическая установка
 
@@ -173,7 +173,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/veilonow/veilono
 | `VEILO_NODE_TOKEN_KEY_FILE` | JSON-связка ключей (режим `0600`) с идентификатором активного ключа и 32-байтными ключами в base64 | `/etc/veilo/node_token_key.json` |
 | `VEILO_NODE_TOKEN_KEY` | Один 32-байтный ключ в base64; используется, только если файл ключей не удалось загрузить | — |
 
-Полный список — в [справочнике переменных окружения](https://docs.veilonow.io/ru/docs/reference/env-vars).
+Полный список — в [справочнике переменных окружения](https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en/docs/reference/env-vars).
 
 ## Поддерживаемые языки
 

@@ -14,7 +14,7 @@
   <a href="https://github.com/veilonow/veilonow/releases/latest"><img src="https://img.shields.io/github/downloads/veilonow/veilonow/total.svg" alt="Downloads"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
   <a href="https://pkg.go.dev/github.com/veilonow/veilonow/v3"><img src="https://pkg.go.dev/badge/github.com/veilonow/veilonow/v3.svg" alt="Go Reference"></a>
-  <a href="https://docs.veilonow.io"><img src="https://img.shields.io/badge/docs-docs.veilonow.io-22d3ee" alt="Documentation"></a>
+  <a href="https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en"><img src="https://img.shields.io/badge/docs-on%20GitHub-22d3ee" alt="Documentation"></a>
 </p>
 
 **Veilo** هي لوحة تحكم ويب متقدمة ومفتوحة المصدر لإدارة خوادم [Xray-core](https://github.com/XTLS/Xray-core). توفّر واجهة نظيفة ومتعددة اللغات لنشر وتكوين ومراقبة مجموعة واسعة من بروتوكولات الوكيل وVPN — من خادم VPS واحد إلى عمليات النشر متعددة العقد.
@@ -93,7 +93,7 @@ bash <(curl -Ls https://raw.githubusercontent.com/veilonow/veilonow/main/install
 
 يُنشر مع كل ملف إصدار مجموع تحقق `.sha256` بجانبه، ويتحقق كل من `install.sh` وأداة التحديث من الأرشيف مقابل هذا المجموع ويتوقفان عند عدم التطابق.
 
-للحصول على الوثائق الكاملة — التثبيت والإعداد والتشغيل ومرجع API الكامل — قم بزيارة **[docs.veilonow.io](https://docs.veilonow.io)**.
+للحصول على الوثائق الكاملة — التثبيت والإعداد والتشغيل ومرجع API الكامل — قم بزيارة **[the docs folder](https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en)**.
 
 ### التثبيت غير التفاعلي
 
@@ -173,7 +173,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/veilonow/veilono
 | `VEILO_NODE_TOKEN_KEY_FILE` | حلقة مفاتيح JSON (بأذونات `0600`) تضم معرّف المفتاح النشط ومفاتيح 32 بايت بترميز base64 | `/etc/veilo/node_token_key.json` |
 | `VEILO_NODE_TOKEN_KEY` | مفتاح واحد بطول 32 بايت بترميز base64، يُستخدم فقط عند تعذّر تحميل ملف المفاتيح | — |
 
-القائمة الكاملة متوفرة في [مرجع متغيرات البيئة](https://docs.veilonow.io/docs/reference/env-vars).
+القائمة الكاملة متوفرة في [مرجع متغيرات البيئة](https://github.com/veilonow/veilonow/tree/main/docs/content/docs/en/reference/env-vars.mdx).
 
 ## اللغات المدعومة
 
