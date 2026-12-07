@@ -121,17 +121,53 @@ page_head('Admin');
 </div>
 
 <h2 style="text-align:left; font-size:22px; margin-top:30px">Accounts</h2>
+<?php
+$usage = null;
+try {
+    $usage = panel_client_stats(Panel::fromConfig());
+} catch (Throwable $e) {
+    $usageError = $e->getMessage();
+}
+$lastPlan = db()->query("SELECT user_id, plan FROM orders WHERE provisioned_at IS NOT NULL ORDER BY provisioned_at")->fetchAll(PDO::FETCH_KEY_PAIR);
+$routeNames = array_map(static fn ($r) => trim($r['badge'] . ' ' . $r['name']), route_rows(false));
+$nowMs = (int) (microtime(true) * 1000);
+?>
+<?php if ($usage === null): ?><div class="flash err">Could not read usage from the panel: <?= e($usageError) ?></div><?php endif; ?>
 <div class="card" style="overflow-x:auto">
   <table>
-    <tr><th>#</th><th>Email</th><th>Joined</th><th>Panel user</th><th>Plan type</th><th>Trial</th></tr>
-    <?php foreach ($users as $u): ?>
+    <tr><th>#</th><th>Customer</th><th>Package</th><th style="min-width:170px">Used</th><th>Valid until</th><th>Status</th><th>Route</th></tr>
+    <?php foreach ($users as $u):
+        $s = $u['client_email'] ? ($usage[$u['client_email']] ?? null) : null;
+        $used = $s ? (int) $s['up'] + (int) $s['down'] : 0;
+        $total = $s ? (int) $s['total'] : 0;
+        $expiry = $s ? (int) $s['expiryTime'] : 0;
+        if (!$u['client_email']) {
+            [$status, $cls] = ['No plan yet', ''];
+        } elseif (!$s) {
+            [$status, $cls] = [$usage === null ? '—' : 'Not on panel', 'failed'];
+        } elseif ($expiry > 0 && $expiry < $nowMs) {
+            [$status, $cls] = ['Expired', 'expired'];
+        } elseif ($total > 0 && $used >= $total) {
+            [$status, $cls] = ['Data used up', 'expired'];
+        } elseif (empty($s['enable'])) {
+            [$status, $cls] = ['Disabled', 'failed'];
+        } else {
+            [$status, $cls] = ['Active', 'paid'];
+        }
+        $package = $u['plan_kind'] === 'trial' ? 'Free trial' : (isset($lastPlan[$u['id']]) ? (plan($lastPlan[$u['id']])['name'] ?? $lastPlan[$u['id']]) : '—');
+        $rid = $u['client_email'] ? user_route_id($u) : null;
+    ?>
       <tr>
         <td><?= (int) $u['id'] ?></td>
-        <td><?= e($u['email']) ?></td>
-        <td><?= e(date('j M Y', (int) $u['created_at'])) ?></td>
-        <td><?= e($u['client_email'] ?? '—') ?></td>
-        <td><?= e($u['plan_kind'] ?? '—') ?></td>
-        <td><?= $u['trial_used'] ? 'used' : '—' ?></td>
+        <td><?= e($u['email']) ?><div class="muted" style="font-size:12px">joined <?= e(date('j M Y', (int) $u['created_at'])) ?><?= $u['client_email'] ? ' · ' . e($u['client_email']) : '' ?></div></td>
+        <td><?= e($package) ?></td>
+        <td><?php if ($s): ?>
+          <?= e(human_bytes($used)) ?> <span class="muted">of <?= $total > 0 ? e(human_bytes($total)) : 'unlimited' ?></span>
+          <?php if ($total > 0): ?><div class="bar" style="margin-top:5px"><i style="width:<?= min(100, (int) round($used * 100 / $total)) ?>%"></i></div><?php endif; ?>
+        <?php else: ?>—<?php endif; ?></td>
+        <td><?= $expiry > 0 ? e(date('j M Y', intdiv($expiry, 1000))) . '<div class="muted" style="font-size:12px">' . e($expiry > $nowMs ? ceil(($expiry - $nowMs) / 86400000) . ' days left' : 'ended') . '</div>' : '—' ?></td>
+        <td><span class="pill <?= e($cls) ?>"><?= e($status) ?></span></td>
+        <td><?= $rid !== null ? e($routeNames[$rid] ?? '—') : '—' ?></td>
       </tr>
     <?php endforeach; ?>
   </table>
