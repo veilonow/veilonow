@@ -56,14 +56,7 @@ function apply_plan(array $user, array $plan, ?Panel $panel = null): void
     }
 
     $current = $panel->clientBySubId((string) $user['sub_id']);
-    $currentExpiry = (int) ($current['client']['expiryTime'] ?? 0);
-
-    if ($plan['type'] === 'time') {
-        $base = ($user['plan_kind'] === 'time' && $currentExpiry > $nowMs) ? $currentExpiry : $nowMs;
-        $fields = ['totalGB' => 0, 'expiryTime' => $base + $plan['days'] * $dayMs, 'enable' => true];
-    } else {
-        $fields = ['totalGB' => (int) $plan['bytes'], 'expiryTime' => $nowMs + $plan['days'] * $dayMs, 'enable' => true];
-    }
+    $fields = renewal_fields($user, $plan, $current ?? [], $nowMs);
     $panel->updateClient((string) $user['client_email'], $fields);
     $panel->resetTraffic((string) $user['client_email']);
     db()->prepare('UPDATE users SET plan_kind = ? WHERE id = ?')->execute([$plan['type'], $user['id']]);
@@ -80,6 +73,34 @@ function set_plan_routes(int $userId, array $plan): void
     $user = $q->fetch();
     db()->prepare('UPDATE users SET route_id = ? WHERE id = ?')->execute([user_route_id($user), $userId]);
     try_sync_routing();
+}
+
+/**
+ * How a purchase changes an existing client. Nothing the customer already paid for is lost:
+ * time plans add days, GB packages add their data to what is left, and expiry never moves earlier.
+ */
+function renewal_fields(array $user, array $plan, array $current, int $nowMs): array
+{
+    $dayMs = 86400000;
+    $c = $current['client'] ?? [];
+    $expiry = (int) ($c['expiryTime'] ?? 0);
+    $total = (int) ($c['totalGB'] ?? 0);
+    $used = (int) ($current['usedTraffic'] ?? 0);
+    $timeLeft = $expiry > $nowMs;
+    $dataLeft = $total === 0 || $used < $total;
+    $active = $c && !empty($c['enable']) && $timeLeft && $dataLeft;
+    $newEnd = $nowMs + $plan['days'] * $dayMs;
+
+    if ($plan['type'] === 'time') {
+        $base = ($active && $user['plan_kind'] === 'time') ? $expiry : $nowMs;
+        $end = $base + $plan['days'] * $dayMs;
+        return ['totalGB' => 0, 'expiryTime' => $active ? max($end, $expiry) : $end, 'enable' => true];
+    }
+    $bytes = (int) $plan['bytes'];
+    if ($active && $user['plan_kind'] === 'data' && $total > 0) {
+        $bytes += $total - $used;
+    }
+    return ['totalGB' => $bytes, 'expiryTime' => $active ? max($newEnd, $expiry) : $newEnd, 'enable' => true];
 }
 
 /** Provisions a paid order exactly once; safe to call repeatedly. */

@@ -125,6 +125,7 @@ function db(): PDO
     }
     seed_packages($pdo);
     seed_routes($pdo);
+    migrate_packages_v2($pdo);
     $pdo->exec('CREATE TABLE IF NOT EXISTS hits (kind TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)');
     $pdo->exec('CREATE INDEX IF NOT EXISTS hits_idx ON hits(kind, ip, at)');
     return $pdo;
