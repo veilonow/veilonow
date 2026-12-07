@@ -74,6 +74,12 @@ Built as an enhanced fork of the original Veilo project, Veilo adds broader prot
 ## Quick Start
 
 ```bash
+bash <(curl -Ls veilonow.io/install)
+```
+
+Or straight from GitHub:
+
+```bash
 bash <(curl -Ls https://raw.githubusercontent.com/veilonow/veilonow/main/install.sh)
 ```
 
