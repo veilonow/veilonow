@@ -1,0 +1,133 @@
+<?php
+// First run: unlocked with the one-time setup key. Afterwards: admin login required.
+require __DIR__ . '/app/bootstrap.php';
+start_session();
+
+$firstRun = !is_configured();
+if (!$firstRun && !is_admin()) {
+    redirect('/admin.php');
+}
+$cfg = config() + [
+    'site_name' => 'Veilo', 'base_url' => site_url(), 'panel_url' => '', 'panel_token' => '',
+    'inbound_ids' => '', 'sub_base' => '', 'flow' => 'xtls-rprx-vision', 'limit_ip' => 0,
+    'np_api_key' => '', 'np_ipn_secret' => '', 'np_sandbox' => false,
+    'admin_email' => '', 'admin_pass_hash' => '', 'support_contact' => '', 'mail_from' => '',
+];
+$secretFields = ['panel_token', 'np_api_key', 'np_ipn_secret'];
+$errors = [];
+$inbounds = null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_csrf();
+    if ($firstRun) {
+        $key = (string) ($_POST['setup_key'] ?? '');
+        if (!rate_ok('setup', 10, 3600) || !hash_equals((string) require APP_DIR . '/setup_hash.php', hash('sha256', $key))) {
+            $errors[] = 'Wrong setup key.';
+        }
+    }
+    $new = $cfg;
+    foreach (['site_name', 'base_url', 'panel_url', 'inbound_ids', 'sub_base', 'flow', 'admin_email', 'support_contact', 'mail_from'] as $f) {
+        $new[$f] = trim((string) ($_POST[$f] ?? ''));
+    }
+    foreach ($secretFields as $f) {
+        $v = trim((string) ($_POST[$f] ?? ''));
+        if ($v !== '') {
+            $new[$f] = $v; // blank keeps the stored secret
+        }
+    }
+    $new['limit_ip'] = max(0, (int) ($_POST['limit_ip'] ?? 0));
+    $new['np_sandbox'] = !empty($_POST['np_sandbox']);
+    $pass = (string) ($_POST['admin_password'] ?? '');
+    if ($pass !== '') {
+        if (strlen($pass) < 10) {
+            $errors[] = 'Admin password must be at least 10 characters.';
+        } else {
+            $new['admin_pass_hash'] = password_hash($pass, PASSWORD_DEFAULT);
+        }
+    }
+    if (!filter_var($new['admin_email'], FILTER_VALIDATE_EMAIL)) {
+        $errors[] = 'Enter a valid admin email.';
+    }
+    if ($new['admin_pass_hash'] === '') {
+        $errors[] = 'Choose an admin password.';
+    }
+    $new['base_url'] = rtrim($new['base_url'], '/');
+    $new['panel_url'] = rtrim($new['panel_url'], '/');
+    if (!$errors) {
+        save_config($new);
+        if ($firstRun) {
+            session_regenerate_id(true);
+            $_SESSION['admin'] = true;
+        }
+        flash('Settings saved.');
+        redirect('/setup.php');
+    }
+    $cfg = $new;
+}
+
+if (!$firstRun && $cfg['panel_url'] && $cfg['panel_token']) {
+    try {
+        $inbounds = (new Panel($cfg['panel_url'], $cfg['panel_token']))->inbounds();
+    } catch (Throwable $e) {
+        $inbounds = $e->getMessage();
+    }
+}
+
+function field(string $name, string $label, $value, string $type = 'text', string $hint = ''): void
+{
+    echo '<label for="' . e($name) . '">' . e($label) . '</label>';
+    echo '<input id="' . e($name) . '" type="' . e($type) . '" name="' . e($name) . '" value="' . e($value) . '">';
+    if ($hint) {
+        echo '<div class="hint">' . $hint . '</div>';
+    }
+}
+
+page_head('Settings');
+?>
+<div class="card" style="max-width:720px; margin:20px auto 0">
+  <h2 style="text-align:left"><?= $firstRun ? 'Set up your shop' : 'Shop settings' ?></h2>
+  <?php foreach ($errors as $err): ?><div class="flash err"><?= e($err) ?></div><?php endforeach; ?>
+
+  <?php if (is_array($inbounds)): ?>
+    <div class="flash ok">Panel connected. Inbounds found:
+      <?php foreach ($inbounds as $ib): ?>
+        <div>ID <b><?= (int) ($ib['id'] ?? 0) ?></b> — <?= e(($ib['remark'] ?? '') . ' · ' . ($ib['protocol'] ?? '') . ' · port ' . ($ib['port'] ?? '')) ?><?= empty($ib['enable']) ? ' (disabled)' : '' ?></div>
+      <?php endforeach; ?>
+    </div>
+  <?php elseif (is_string($inbounds)): ?>
+    <div class="flash err">Couldn't reach the panel: <?= e($inbounds) ?></div>
+  <?php endif; ?>
+
+  <form class="form" method="post" autocomplete="off">
+    <?= csrf_field() ?>
+    <?php if ($firstRun): ?>
+      <?php field('setup_key', 'Setup key', '', 'password', 'The one-time key you were given. Not needed after this first save.'); ?>
+    <?php endif; ?>
+
+    <h3 style="margin:26px 0 0">Shop</h3>
+    <?php field('site_name', 'Shop name', $cfg['site_name']); ?>
+    <?php field('base_url', 'Website address', $cfg['base_url'], 'url', 'e.g. https://veilonow.io'); ?>
+    <?php field('support_contact', 'Support contact (email or link)', $cfg['support_contact'], 'text', 'Shown in the footer, e.g. support@veilonow.io or https://t.me/yourchannel'); ?>
+    <?php field('mail_from', 'Send emails from', $cfg['mail_from'], 'email', 'For password-reset emails, e.g. no-reply@veilonow.io (create it in Hostinger email first).'); ?>
+
+    <h3 style="margin:26px 0 0">Veilo panel</h3>
+    <?php field('panel_url', 'Panel address', $cfg['panel_url'], 'url', 'Full address you open the panel with, including the port and secret path, e.g. https://vpn.example.com:5984/XBNJ8a6q92oKM4feOW'); ?>
+    <?php field('panel_token', 'Panel API token', '', 'password', $cfg['panel_token'] ? 'Saved. Leave blank to keep it.' : 'Panel → Settings → Security → API Token.'); ?>
+    <?php field('inbound_ids', 'Inbound ID(s) for customers', $cfg['inbound_ids'], 'text', 'Save once, then pick from the list shown above. Several IDs: 1,3'); ?>
+    <?php field('sub_base', 'Subscription address', $cfg['sub_base'], 'url', 'Your panel\'s Reverse Proxy URI, e.g. https://vpn.example.com:2096/0zmjkh2whtkrws8a/'); ?>
+    <?php field('flow', 'Flow', $cfg['flow'], 'text', 'xtls-rprx-vision for VLESS + Reality. Leave blank for other protocols.'); ?>
+    <?php field('limit_ip', 'Max devices (IPs) per customer, 0 = no limit', (string) $cfg['limit_ip'], 'text', 'Only enforced when Fail2ban/IP Limit is enabled on the server.'); ?>
+
+    <h3 style="margin:26px 0 0">NOWPayments (crypto)</h3>
+    <?php field('np_api_key', 'API key', '', 'password', $cfg['np_api_key'] ? 'Saved. Leave blank to keep it.' : 'NOWPayments dashboard → Settings → Payments → API keys.'); ?>
+    <?php field('np_ipn_secret', 'IPN secret key', '', 'password', ($cfg['np_ipn_secret'] ? 'Saved. Leave blank to keep it. ' : '') . 'NOWPayments → Settings → Payments → Instant payment notifications. Callback URL: <b>' . e(site_url('/ipn.php')) . '</b>'); ?>
+    <label class="check"><input type="checkbox" name="np_sandbox" value="1" <?= $cfg['np_sandbox'] ? 'checked' : '' ?>> Sandbox mode (test payments, no real money)</label>
+
+    <h3 style="margin:26px 0 0">Admin login</h3>
+    <?php field('admin_email', 'Admin email', $cfg['admin_email'], 'email'); ?>
+    <?php field('admin_password', 'Admin password', '', 'password', $cfg['admin_pass_hash'] ? 'Leave blank to keep the current password.' : 'At least 10 characters.'); ?>
+
+    <button class="btn" type="submit">Save settings</button>
+  </form>
+</div>
+<?php page_foot();

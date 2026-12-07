@@ -1,0 +1,62 @@
+<?php
+require __DIR__ . '/app/bootstrap.php';
+$user = current_user();
+$trial = trial_plan();
+page_head(cfg('site_name', 'Veilo'));
+?>
+<div class="hero">
+  <img class="logo" src="/assets/logo.svg" alt="">
+  <h1>Fast, private internet.<br><span>Anywhere, on any network.</span></h1>
+  <p class="lead">Veilo keeps your connection private and gets you past blocks on restrictive Wi-Fi and networks. Set up in a minute on your phone or computer, and pay with crypto.</p>
+  <div class="cta">
+    <?php if ($user): ?>
+      <a class="btn" href="/account.php">Go to my account</a>
+    <?php else: ?>
+      <a class="btn" href="/signup.php?trial=1">Start free trial</a>
+    <?php endif; ?>
+    <a class="btn ghost" href="#pricing">See plans</a>
+  </div>
+  <p class="trust">Free trial: <?= e($trial['note']) ?> · No card needed · Instant activation</p>
+</div>
+
+<section>
+  <h2>Why Veilo</h2>
+  <p class="sub">Built on modern protocols that blend in with normal web traffic.</p>
+  <div class="grid">
+    <div class="card"><h3>Works where others fail</h3><p>VLESS with Reality looks like ordinary HTTPS, so it keeps working on networks that block typical VPNs.</p></div>
+    <div class="card"><h3>All your devices</h3><p>iPhone, Android, Windows, macOS and Linux, with free apps like Hiddify, v2rayNG and Streisand.</p></div>
+    <div class="card"><h3>Instant setup</h3><p>Your personal link and QR code appear the moment you pay. Scan it in the app and connect.</p></div>
+    <div class="card"><h3>Pay with crypto</h3><p>Bitcoin, USDT, Ethereum, Litecoin and many more. Only an email is needed to sign up.</p></div>
+  </div>
+</section>
+
+<section id="pricing">
+  <h2>Simple pricing</h2>
+  <p class="sub">Unlimited plans for everyday use, or data packs if you only need it now and then.</p>
+  <div class="group-title">Unlimited data</div>
+  <div class="plans">
+    <?php foreach (plans() as $id => $p) { if ($p['type'] === 'time') plan_card($id, $p, (bool) $user); } ?>
+  </div>
+  <div class="group-title">Data packs</div>
+  <div class="plans">
+    <?php foreach (plans() as $id => $p) { if ($p['type'] === 'data') plan_card($id, $p, (bool) $user); } ?>
+  </div>
+  <div class="trial-box">
+    <div><b>Try it free.</b> <?= e($trial['note']) ?>, once per new account.</div>
+    <?php if ($user): ?>
+      <form method="post" action="/trial.php" style="margin:0"><?= csrf_field() ?><button class="btn small" type="submit">Activate trial</button></form>
+    <?php else: ?>
+      <a class="btn small" href="/signup.php?trial=1">Start free trial</a>
+    <?php endif; ?>
+  </div>
+</section>
+
+<section id="faq">
+  <h2 style="margin-bottom:22px">Questions</h2>
+  <details><summary>How do I connect?</summary><p>After you pay (or start your trial), your account page shows a personal subscription link and QR code. Install Hiddify (or another V2Ray/Xray app), tap “Add profile”, scan the QR code and press connect.</p></details>
+  <details><summary>Which payment methods do you accept?</summary><p>Cryptocurrencies through our payment partner, including BTC, USDT, ETH, LTC and many others. Your plan activates automatically once the payment is confirmed on the blockchain, usually within minutes.</p></details>
+  <details><summary>What happens when my plan ends?</summary><p>Your connection pauses. Buy any plan and it reactivates on the same link, with no need to set anything up again. Unlimited plans add their days on top of the time you have left.</p></details>
+  <details><summary>How many devices can I use?</summary><p>Your link works on your own devices. Please don't share it with other people.</p></details>
+  <details><summary>Do you offer refunds?</summary><p>Try the free trial first. Because crypto payments can't be reversed, purchases are generally final; contact support if something isn't working and we'll help.</p></details>
+</section>
+<?php page_foot();
