@@ -31,7 +31,7 @@ function toggleTheme() {
   try { localStorage.setItem('theme', t); } catch (e) {}
 }
 </script>
-<link rel="stylesheet" href="/assets/app.css?v=8">
+<link rel="stylesheet" href="/assets/app.css?v=9">
 </head>
 <body>
 <div class="wrap">

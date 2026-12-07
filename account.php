@@ -140,10 +140,10 @@ page_head('My account');
         <?= csrf_field() ?>
         <input type="hidden" name="route" value="<?= (int) $rid ?>">
         <div class="route-head">
-          <span class="route-badge"><?= e($r['badge'] ?: '🌐') ?></span>
+          <span class="route-badge"><?= badge_html((string) $r['badge']) ?></span>
           <b><?= e($r['name']) ?></b>
-          <?php if (route_is_sticky($r)): ?><span class="pill">Sticky IP</span><?php elseif ($r['kind'] === 'socks'): ?><span class="pill">Rotating IP</span><?php endif; ?>
         </div>
+        <?php if (route_ip_label($r) !== ''): ?><span class="pill"><?= e(route_ip_label($r)) ?></span><?php endif; ?>
         <p><?= e($r['description']) ?></p>
         <?php if ($on): ?>
           <span class="status active">● In use</span>

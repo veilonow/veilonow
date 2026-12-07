@@ -37,8 +37,8 @@ page_head(cfg('site_name', 'Veilo'));
   <div class="routes">
     <?php foreach ($locs as $r): ?>
       <div class="route">
-        <div class="route-head"><span class="route-badge"><?= e($r['badge'] ?: '🌐') ?></span><b><?= e($r['name']) ?></b>
-          <?php if (route_is_sticky($r)): ?><span class="pill">Sticky IP</span><?php elseif ($r['kind'] === 'socks'): ?><span class="pill">Rotating IP</span><?php endif; ?></div>
+        <div class="route-head"><span class="route-badge"><?= badge_html((string) $r['badge']) ?></span><b><?= e($r['name']) ?></b></div>
+        <?php if (route_ip_label($r) !== ''): ?><span class="pill"><?= e(route_ip_label($r)) ?></span><?php endif; ?>
         <p><?= e($r['description']) ?></p>
       </div>
     <?php endforeach; ?>

@@ -128,6 +128,11 @@ function db(): PDO
     if (!in_array('allowed_routes', $cols, true)) {
         $pdo->exec("ALTER TABLE users ADD COLUMN allowed_routes TEXT NOT NULL DEFAULT ''");
     }
+    $rcols = array_column($pdo->query('PRAGMA table_info(routes)')->fetchAll(), 'name');
+    if (!in_array('ip_type', $rcols, true)) {
+        $pdo->exec("ALTER TABLE routes ADD COLUMN ip_type TEXT NOT NULL DEFAULT 'rotating'");
+        $pdo->exec("UPDATE routes SET ip_type = 'sticky' WHERE username LIKE '%{session}%' OR lower(name) LIKE '%sticky%'");
+    }
     seed_packages($pdo);
     seed_routes($pdo);
     migrate_packages_v2($pdo);

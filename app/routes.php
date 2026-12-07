@@ -25,6 +25,47 @@ function route_rows(bool $enabledOnly = true): array
     return $rows;
 }
 
+const ROUTE_IP_TYPES = ['rotating' => 'Rotating IP', 'sticky' => 'Sticky IP', 'static' => 'Static IP', 'none' => ''];
+
+/** The IP label customers see, as chosen by the admin for the route. */
+function route_ip_label(array $r): string
+{
+    if ($r['kind'] !== 'socks') {
+        return '';
+    }
+    $type = (string) ($r['ip_type'] ?? '');
+    return ROUTE_IP_TYPES[$type] ?? (route_is_sticky($r) ? 'Sticky IP' : 'Rotating IP');
+}
+
+/**
+ * Badge as HTML. Flag emojis and two-letter country codes become flag images, because
+ * Windows shows flag emojis as plain letters.
+ */
+function badge_html(string $badge): string
+{
+    $badge = trim($badge) ?: '🌐';
+    $chars = preg_split('//u', $badge, -1, PREG_SPLIT_NO_EMPTY);
+    $codes = [];
+    if (count($chars) === 2 && preg_match('/^[A-Za-z]{2}$/', $badge)) {
+        foreach ($chars as $c) {
+            $codes[] = dechex(0x1F1E6 + ord(strtoupper($c)) - 65);
+        }
+    } elseif (count($chars) === 2) {
+        foreach ($chars as $c) {
+            $cp = mb_ord($c, 'UTF-8');
+            if ($cp < 0x1F1E6 || $cp > 0x1F1FF) {
+                return e($badge);
+            }
+            $codes[] = dechex($cp);
+        }
+    }
+    $file = '/assets/flags/' . implode('-', $codes) . '.svg';
+    if ($codes && is_file(PUBLIC_DIR . $file)) {
+        return '<img class="flag" src="' . $file . '" alt="' . e($badge) . '">';
+    }
+    return e($badge);
+}
+
 function route_is_sticky(array $r): bool
 {
     return $r['kind'] === 'socks' && str_contains((string) $r['username'], '{session}');

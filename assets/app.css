@@ -129,7 +129,9 @@ footer .links a { color: var(--muted); margin-left: 16px; }
 .route.locked { opacity: .55; }
 .route p { margin: 0; color: var(--muted); font-size: 14px; flex: 1; }
 .route-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.route-badge { font-size: 22px; line-height: 1; }
+.route-badge { font-size: 22px; line-height: 1; display: inline-flex; align-items: center; }
+.flag { width: 26px; height: 20px; object-fit: cover; border-radius: 4px; box-shadow: 0 0 0 1px var(--line); vertical-align: middle; }
+.route > .pill { align-self: flex-start; }
 .route .btn { align-self: flex-start; }
 .route .status { align-self: flex-start; }
 .plan .routes-note { font-size: 13px; color: var(--accent); margin: -10px 0 14px; }

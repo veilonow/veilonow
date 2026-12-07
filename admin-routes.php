@@ -20,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'host' => trim((string) ($_POST['host'] ?? '')),
             'port' => (int) ($_POST['port'] ?? 0),
             'username' => trim((string) ($_POST['username'] ?? '')),
+            'ip_type' => array_key_exists((string) ($_POST['ip_type'] ?? ''), ROUTE_IP_TYPES) ? (string) $_POST['ip_type'] : 'rotating',
             'enabled' => empty($_POST['enabled']) ? 0 : 1,
             'is_default' => empty($_POST['is_default']) ? 0 : 1,
             'sort' => (int) ($_POST['sort'] ?? 0),
@@ -122,8 +123,9 @@ page_head('Routes');
     <input type="hidden" name="id" value="<?= (int) ($editId ?: 0) ?>">
     <div class="row">
       <div><label>Name (customers see this)</label><input type="text" name="name" value="<?= e($r['name']) ?>" required placeholder="USA · Mobile"></div>
-      <div><label>Badge (emoji or short text)</label><input type="text" name="badge" value="<?= e($r['badge']) ?>" placeholder="🇺🇸"></div>
+      <div><label>Badge (flag, emoji or country code)</label><input type="text" name="badge" value="<?= e($r['badge']) ?>" placeholder="US"></div>
     </div>
+    <div class="hint">Type a two-letter country code such as <b>US</b>, <b>CA</b> or <b>GB</b> (or paste a flag emoji) and customers see the flag on every device. Any other emoji or short text is shown as it is.</div>
     <label>Description (customers see this)</label>
     <input type="text" name="description" value="<?= e($r['description']) ?>" placeholder="US mobile carrier IPs, new IP every connection">
     <label>Type</label>
@@ -139,6 +141,10 @@ page_head('Routes');
       <div><label>Username</label><input type="text" name="username" value="<?= e($r['username']) ?>" placeholder="user-country-us-session-{session}"></div>
       <div><label>Password</label><input type="password" name="password" value="" placeholder="<?= $editing && $r['password'] !== '' ? 'Saved — leave blank to keep' : '' ?>"></div>
     </div>
+    <label>IP type (label customers see)</label>
+    <select name="ip_type">
+      <?php foreach (ROUTE_IP_TYPES as $k => $label): ?><option value="<?= e($k) ?>"<?= ($r['ip_type'] ?? 'rotating') === $k ? ' selected' : '' ?>><?= e($label ?: 'No label') ?></option><?php endforeach; ?>
+    </select>
     <div class="hint">Rotating IP: use the provider's normal username. Sticky IP per customer: put <b>{session}</b> where the provider expects a session ID, and each customer gets their own session (e.g. <code>user-country-us-session-{session}</code>).</div>
     <div class="row">
       <div><label>Order (lower shows first)</label><input type="text" name="sort" value="<?= e((string) $r['sort']) ?>"></div>
@@ -160,8 +166,8 @@ page_head('Routes');
     <tr><th>Route</th><th>Type</th><th>Proxy</th><th>Customers</th><th>Status</th><th></th></tr>
     <?php foreach ($routes as $id => $rt): ?>
       <tr>
-        <td><?= e(trim($rt['badge'] . ' ' . $rt['name'])) ?><div class="muted" style="font-size:12px"><?= e($rt['description']) ?></div></td>
-        <td><?= $rt['kind'] === 'direct' ? 'Direct' : (route_is_sticky($rt) ? 'SOCKS · sticky' : 'SOCKS · rotating') ?></td>
+        <td><span class="route-badge"><?= badge_html((string) $rt['badge']) ?></span> <?= e($rt['name']) ?><div class="muted" style="font-size:12px"><?= e($rt['description']) ?></div></td>
+        <td><?= $rt['kind'] === 'direct' ? 'Direct' : 'SOCKS · ' . e(strtolower(route_ip_label($rt) ?: 'no label')) . (route_is_sticky($rt) ? ' · own session per customer' : '') ?></td>
         <td><?= $rt['kind'] === 'socks' ? e($rt['host'] . ':' . $rt['port']) : '—' ?></td>
         <td><?= $counts[$id] ?? 0 ?></td>
         <td><?= $rt['enabled'] ? 'Enabled' : '<span class="muted">Disabled</span>' ?><?= $rt['is_default'] ? ' · <b>Default</b>' : '' ?></td>

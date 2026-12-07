@@ -37,5 +37,6 @@ page_head('Terms of Service');
 
   <h2>Contact</h2>
   <p><?= cfg('support_contact') ? 'Reach us at ' . e(cfg('support_contact')) . '.' : 'Use the support link at the bottom of the page.' ?></p>
+  <p style="font-size:13px">Flag images: <a href="https://github.com/jdecked/twemoji">Twemoji</a>, © Twitter, Inc. and other contributors, <a href="https://creativecommons.org/licenses/by/4.0/">CC-BY 4.0</a>.</p>
 </div>
 <?php page_foot();
