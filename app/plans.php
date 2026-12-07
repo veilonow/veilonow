@@ -91,7 +91,6 @@ function seed_packages(PDO $pdo): void
 function package_lineup(): array
 {
     return [
-        ['lite', 'Lite VPN', 30, 0, 4.99, 'Unlimited data · Standard route only', 0],
         ['g5', 'Starter · 5 GB', 30, 5, 9.99, 'All locations · valid 30 days', 0],
         ['g15', 'Standard · 15 GB', 30, 15, 24.99, 'All locations · valid 30 days', 0],
         ['g30', 'Popular · 30 GB', 30, 30, 39.99, 'All locations · valid 30 days', 1],
@@ -110,7 +109,7 @@ function migrate_packages_v2(PDO $pdo): void
         return;
     }
     $pdo->beginTransaction();
-    $have = $pdo->query("SELECT COUNT(*) FROM packages WHERE code = 'lite'")->fetchColumn();
+    $have = $pdo->query("SELECT COUNT(*) FROM packages WHERE code = 'g5'")->fetchColumn();
     if (!$have) {
         $pdo->exec('UPDATE packages SET enabled = 0, popular = 0');
         $ins = $pdo->prepare('INSERT INTO packages(code, name, days, gb, price, note, popular, enabled, sort, routes) VALUES (?,?,?,?,?,?,?,1,?,?)');
@@ -118,10 +117,17 @@ function migrate_packages_v2(PDO $pdo): void
             $ins->execute([$s[0], $s[1], $s[2], $s[3], $s[4], $s[5], $s[6], 100 + $i * 10, '']);
         }
     }
-    $direct = implode(',', $pdo->query("SELECT id FROM routes WHERE kind = 'direct' ORDER BY sort, id")->fetchAll(PDO::FETCH_COLUMN));
-    if ($direct !== '') {
-        $pdo->prepare("UPDATE packages SET routes = ? WHERE code = 'lite' AND routes = ''")->execute([$direct]);
-    }
     $pdo->exec("INSERT INTO meta(k, v) VALUES ('packages_v2', '1')");
     $pdo->commit();
+}
+
+/** Lite VPN (direct route only) is withdrawn; kept as a disabled row for its old orders. */
+function migrate_packages_v3(PDO $pdo): void
+{
+    $done = $pdo->query("SELECT 1 FROM meta WHERE k = 'packages_v3'")->fetchColumn();
+    if ($done) {
+        return;
+    }
+    $pdo->exec("UPDATE packages SET enabled = 0, popular = 0 WHERE code = 'lite'");
+    $pdo->exec("INSERT INTO meta(k, v) VALUES ('packages_v3', '1')");
 }

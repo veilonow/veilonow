@@ -41,12 +41,15 @@ function default_route_id(array $allowed): ?int
     return $allowed ? $allowed[0] : null;
 }
 
-/** Route IDs the user's current package allows, in display order. Empty CSV means every enabled route. */
+/**
+ * Route IDs the user's current package allows, in display order. Empty CSV means every enabled route,
+ * and so does a package whose routes were all deleted: with no rule the customer would exit unrouted.
+ */
 function allowed_route_ids(array $user): array
 {
     $enabled = array_keys(route_rows());
-    $limit = csv_ids((string) ($user['allowed_routes'] ?? ''));
-    return $limit ? array_values(array_intersect($enabled, $limit)) : $enabled;
+    $allowed = array_values(array_intersect($enabled, csv_ids((string) ($user['allowed_routes'] ?? ''))));
+    return $allowed ?: $enabled;
 }
 
 function user_route_id(array $user): ?int
