@@ -18,6 +18,7 @@ require APP_DIR . '/mailer.php';
 require APP_DIR . '/reminders.php';
 require APP_DIR . '/analytics.php';
 require APP_DIR . '/chatbot.php';
+require APP_DIR . '/backup.php';
 
 function config(): array
 {

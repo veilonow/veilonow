@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Veilo server snapshot - run on the VPN server as root:
+#   bash <(curl -Ls veilonow.io/backup)
+# Saves the panel database (copied safely while it runs), settings, certificates, the panel
+# files and the service setup into /root/veilo-backups/veilo-server-<host>-<date>.tar.gz
+set -euo pipefail
+R="${VEILO_TEST_ROOT:-}"                       # only used by tests
+MAIN="${VEILO_MAIN_FOLDER:-/usr/local/veilo}"
+OUT="${VEILO_BACKUP_DIR:-$R/root/veilo-backups}"
+KEEP=5
+green='\033[0;32m'; red='\033[0;31m'; yellow='\033[0;33m'; plain='\033[0m'
+
+[[ -n "$R" || $EUID -eq 0 ]] || { echo -e "${red}Run this as root (type: sudo -i).${plain}"; exit 1; }
+[[ -d "$R/etc/veilo" ]] || { echo -e "${red}No Veilo panel found (/etc/veilo is missing).${plain}"; exit 1; }
+
+stamp=$(date +%Y%m%d-%H%M%S)
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+fs="$work/fs"; mkdir -p "$fs" "$OUT"; chmod 700 "$OUT"
+
+copy() { # copy an absolute path into the snapshot, keeping its location
+    local src="$R$1"
+    [[ -e "$src" ]] || return 0
+    mkdir -p "$fs$(dirname "$1")"
+    cp -a "$src" "$fs$1"
+}
+
+echo -e "${green}Backing up Veilo...${plain}"
+copy /etc/veilo
+rm -f "$fs/etc/veilo/veilo.db" "$fs/etc/veilo/veilo.db-wal" "$fs/etc/veilo/veilo.db-shm"
+if [[ -f "$R/etc/veilo/veilo.db" ]]; then
+    if ! command -v sqlite3 > /dev/null 2>&1 && [[ -z "$R" ]]; then
+        echo "Installing sqlite3 (to copy the database safely while the panel runs)..."
+        DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sqlite3 > /dev/null 2>&1 || true
+    fi
+    if command -v sqlite3 > /dev/null 2>&1; then
+        sqlite3 "$R/etc/veilo/veilo.db" ".backup '$fs/etc/veilo/veilo.db'"
+    else
+        echo -e "${yellow}sqlite3 unavailable: pausing the panel for a few seconds to copy the database.${plain}"
+        [[ -z "$R" ]] && systemctl stop veilo
+        cp -a "$R/etc/veilo/veilo.db" "$fs/etc/veilo/veilo.db"
+        [[ -z "$R" ]] && systemctl start veilo
+    fi
+fi
+copy "$MAIN"
+copy /etc/systemd/system/veilo.service
+copy /usr/bin/veilo
+copy /root/cert
+copy /root/.acme.sh
+
+{
+    echo "Veilo server snapshot"
+    echo "Created:  $(date -R)"
+    echo "Host:     $(hostname)"
+    echo "IPv4:     $(curl -4 -s --max-time 5 https://api.ipify.org 2> /dev/null || echo unknown)"
+    echo "OS:       $(. /etc/os-release 2> /dev/null && echo "$PRETTY_NAME")"
+    echo "Panel:    $("$R$MAIN/veilo" -v 2> /dev/null || echo unknown)"
+    echo
+    echo "Crontab:"; crontab -l 2> /dev/null || true
+} > "$fs/SNAPSHOT-INFO.txt"
+cat > "$fs/RESTORE.txt" << 'TXT'
+To restore on a new (or reinstalled) Ubuntu server:
+  1. Install Veilo:   bash <(curl -Ls veilonow.io/install)
+  2. Copy this file to the server (e.g. into /root/), then run:
+                      bash <(curl -Ls veilonow.io/restore) /root/<this file>.tar.gz
+  3. If the server's IP changed, point your panel domain's DNS A record to the new IP.
+TXT
+
+file="$OUT/veilo-server-$(hostname -s)-$stamp.tar.gz"
+tar -czf "$file" -C "$fs" .
+chmod 600 "$file"
+ls -1t "$OUT"/veilo-server-*.tar.gz 2> /dev/null | tail -n +$((KEEP + 1)) | xargs -r rm -f
+
+size=$(du -h "$file" | cut -f1)
+ip=$(curl -4 -s --max-time 5 https://api.ipify.org 2> /dev/null || hostname -I | awk '{print $1}')
+echo
+echo -e "${green}Done: $file ($size)${plain}"
+echo "It contains the panel database, settings, certificates and the panel files. Keep it private."
+echo
+echo -e "${yellow}Download it to your PC.${plain} On Windows, open PowerShell and run:"
+echo
+echo "    scp root@${ip}:$file \$HOME\\Downloads\\"
+echo
+echo "(Or use WinSCP: connect to ${ip} as root and copy it from $OUT.)"

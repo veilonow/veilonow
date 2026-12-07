@@ -88,6 +88,33 @@ final class Panel
         return $this->call('POST', '/panel/api/xray/testOutbound', ['outbound' => json_encode($outbound, JSON_UNESCAPED_SLASHES)], true);
     }
 
+    /** The panel's whole database as the panel exports it: [bytes, file name for the backup]. */
+    public function downloadDb(): array
+    {
+        $ch = curl_init($this->baseUrl . '/panel/api/server/getDb');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $this->token],
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT => 120,
+        ]);
+        $raw = curl_exec($ch);
+        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+        if ($raw === false || $raw === '') {
+            throw new RuntimeException('Panel unreachable: ' . ($err ?: 'empty reply'));
+        }
+        if (str_starts_with($raw, "SQLite format 3\0")) {
+            return [$raw, 'veilo.db'];
+        }
+        if (str_starts_with($raw, 'PGDMP')) {
+            return [$raw, 'veilo.dump'];
+        }
+        $json = json_decode($raw, true);
+        throw new RuntimeException('The panel did not send its database (HTTP ' . $code . ')' . (is_array($json) && !empty($json['msg']) ? ': ' . $json['msg'] : '.'));
+    }
+
     public function inbounds(): array
     {
         return (array) $this->call('GET', '/panel/api/inbounds/list');

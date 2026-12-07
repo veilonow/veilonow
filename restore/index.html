@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Veilo server restore - run on the server as root, after installing Veilo:
+#   bash <(curl -Ls veilonow.io/restore) /root/veilo-server-<host>-<date>.tar.gz
+# Puts back the panel database and settings, certificates and the acme.sh setup.
+# Add --full to also put back the panel program files from the snapshot.
+set -euo pipefail
+R="${VEILO_TEST_ROOT:-}"                       # only used by tests
+MAIN="${VEILO_MAIN_FOLDER:-/usr/local/veilo}"
+green='\033[0;32m'; red='\033[0;31m'; yellow='\033[0;33m'; plain='\033[0m'
+file="${1:-}"; full="${2:-}"
+
+[[ -n "$R" || $EUID -eq 0 ]] || { echo -e "${red}Run this as root (type: sudo -i).${plain}"; exit 1; }
+[[ -f "$file" ]] || { echo -e "${red}Give the snapshot file, e.g.: bash <(curl -Ls veilonow.io/restore) /root/veilo-server-....tar.gz${plain}"; exit 1; }
+tar -tzf "$file" ./etc/veilo/veilo.db > /dev/null 2>&1 || { echo -e "${red}$file is not a Veilo server snapshot.${plain}"; exit 1; }
+if [[ ! -x "$R$MAIN/veilo" && "$full" != "--full" ]]; then
+    echo -e "${red}Veilo is not installed here yet. Install it first: bash <(curl -Ls veilonow.io/install)${plain}"
+    exit 1
+fi
+
+stamp=$(date +%Y%m%d-%H%M%S)
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+tar -xzf "$file" -C "$work"
+
+echo -e "${green}Restoring Veilo from $(basename "$file")...${plain}"
+[[ -z "$R" ]] && systemctl stop veilo 2> /dev/null || true
+if [[ -d "$R/etc/veilo" ]]; then
+    cp -a "$R/etc/veilo" "$R/etc/veilo.before-restore-$stamp"
+    echo "Current settings kept in /etc/veilo.before-restore-$stamp"
+fi
+mkdir -p "$R/etc/veilo"
+rm -f "$R/etc/veilo/veilo.db-wal" "$R/etc/veilo/veilo.db-shm"
+cp -a "$work/etc/veilo/." "$R/etc/veilo/"
+for dir in /root/cert /root/.acme.sh; do
+    if [[ -d "$work$dir" ]]; then
+        mkdir -p "$R$dir"
+        cp -a "$work$dir/." "$R$dir/"
+    fi
+done
+if [[ "$full" == "--full" && -d "$work$MAIN" ]]; then
+    mkdir -p "$R$MAIN"
+    cp -a "$work$MAIN/." "$R$MAIN/"
+    [[ -f "$work/etc/systemd/system/veilo.service" ]] && cp -a "$work/etc/systemd/system/veilo.service" "$R/etc/systemd/system/"
+    [[ -f "$work/usr/bin/veilo" ]] && cp -a "$work/usr/bin/veilo" "$R/usr/bin/veilo"
+fi
+if [[ -z "$R" && -x /root/.acme.sh/acme.sh ]]; then
+    /root/.acme.sh/acme.sh --install-cronjob > /dev/null 2>&1 || true   # keep certificates renewing
+fi
+if [[ -z "$R" ]]; then
+    systemctl daemon-reload
+    systemctl start veilo
+    sleep 3
+    if systemctl is-active --quiet veilo; then
+        echo -e "${green}Veilo is running with the restored data.${plain}"
+    else
+        echo -e "${red}Veilo did not start. Check: journalctl -u veilo -n 50${plain}"
+        exit 1
+    fi
+fi
+echo
+echo -e "${yellow}If this server has a new IP${plain}, point your panel domain's DNS A record (e.g. vpn.veilonow.io) to it."
+echo "Customers' apps keep working once the domain points here: their links use the domain, not the IP."

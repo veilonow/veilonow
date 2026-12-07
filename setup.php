@@ -19,6 +19,27 @@ $secretFields = ['panel_token', 'np_api_key', 'np_ipn_secret', 'smtp_pass', 'ai_
 $errors = [];
 $inbounds = null;
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $firstRun && ($_POST['action'] ?? '') === 'restore') {
+    require_csrf();
+    $key = (string) ($_POST['setup_key'] ?? '');
+    $up = $_FILES['backup'] ?? null;
+    if (!rate_ok('setup', 10, 3600) || !hash_equals((string) require APP_DIR . '/setup_hash.php', hash('sha256', $key))) {
+        flash('Wrong setup key.', 'err');
+    } elseif (!$up || $up['error'] !== UPLOAD_ERR_OK) {
+        flash('Choose a backup ZIP to upload.', 'err');
+    } else {
+        try {
+            backup_restore($up['tmp_name']);
+            session_regenerate_id(true);
+            $_SESSION['admin'] = true;
+            flash('Everything from the backup is back: customers, orders, packages, routes and settings. Check the panel connection below.', 'ok', '✓ Shop restored from backup');
+        } catch (Throwable $e) {
+            flash($e->getMessage(), 'err');
+        }
+    }
+    redirect('/setup.php');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$firstRun && ($_POST['action'] ?? '') === 'test_mail') {
     require_csrf();
     $ok = mail_template((string) cfg('admin_email'), 'Test email from ' . cfg('site_name', 'Veilo'), 'Email is working',
@@ -115,6 +136,17 @@ if (!$firstRun) {
     </div>
   <?php elseif (is_string($inbounds)): ?>
     <div class="flash err">Couldn't reach the panel: <?= e($inbounds) ?></div>
+  <?php endif; ?>
+
+  <?php if ($firstRun): ?>
+  <form class="form card" method="post" enctype="multipart/form-data" style="margin-bottom:22px">
+    <h3 style="margin:0">Moving or rebuilding? Restore from a backup</h3>
+    <p class="muted" style="margin:6px 0 0">Upload a Veilo backup ZIP to bring back all customers, orders and settings in one go. Otherwise fill in the form below.</p>
+    <?= csrf_field() ?><input type="hidden" name="action" value="restore">
+    <?php field('setup_key', 'Setup key', '', 'password'); ?>
+    <label>Backup ZIP</label><input type="file" name="backup" accept=".zip" required>
+    <button class="btn" type="submit">Restore from backup</button>
+  </form>
   <?php endif; ?>
 
   <form class="form" method="post" autocomplete="off">

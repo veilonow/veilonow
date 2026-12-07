@@ -1,9 +1,9 @@
 DirectoryIndex index.php index.html
 Options -Indexes
 
-# /install serves the panel installer script as plain text
+# /install, /backup and /restore serve the server scripts as plain text
 <Files "index.html">
-  <If "%{REQUEST_URI} =~ m#^/install/?#">
+  <If "%{REQUEST_URI} =~ m#^/(install|backup|restore)/?#">
     ForceType text/plain
   </If>
 </Files>

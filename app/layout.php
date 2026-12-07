@@ -64,8 +64,9 @@ function toggleTheme() {
 /** The shop's Telegram channel, or '' when the admin cleared it in Settings. */
 function telegram_url(): string
 {
-    $url = cfg('telegram_url', null);
-    return trim((string) ($url ?? 'https://t.me/veilonow'));
+    // Read config() directly: cfg() turns a cleared field back into the default.
+    $c = config();
+    return trim((string) (array_key_exists('telegram_url', $c) ? $c['telegram_url'] : 'https://t.me/veilonow'));
 }
 
 function page_foot(): void
@@ -128,7 +129,7 @@ function plan_route_names(array $p): string
 
 function admin_nav(string $active): void
 {
-    $links = ['/admin.php' => 'Orders & accounts', '/admin-analytics.php' => 'Analytics', '/admin-chats.php' => 'Chats', '/admin-routes.php' => 'Routes', '/admin-packages.php' => 'Packages', '/setup.php' => 'Settings'];
+    $links = ['/admin.php' => 'Orders & accounts', '/admin-analytics.php' => 'Analytics', '/admin-chats.php' => 'Chats', '/admin-routes.php' => 'Routes', '/admin-packages.php' => 'Packages', '/admin-backups.php' => 'Backups', '/setup.php' => 'Settings'];
     echo '<div class="admin-nav">';
     foreach ($links as $href => $label) {
         echo '<a class="btn small ' . ($href === $active ? '' : 'ghost') . '" href="' . e($href) . '">' . e($label) . '</a>';
