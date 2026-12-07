@@ -2359,33 +2359,7 @@ ssl_cert_issue_for_ip() {
     fi
 
     # install socat
-    case "${release}" in
-        ubuntu | debian | armbian)
-            apt-get update > /dev/null 2>&1 && apt-get install socat -y > /dev/null 2>&1
-            ;;
-        fedora | amzn | virtuozzo | rhel | almalinux | rocky | ol)
-            dnf makecache -y > /dev/null 2>&1 && dnf -y install socat > /dev/null 2>&1
-            ;;
-        centos)
-            if [[ "${VERSION_ID}" =~ ^7 ]]; then
-                yum makecache -y > /dev/null 2>&1 && yum -y install socat > /dev/null 2>&1
-            else
-                dnf makecache -y > /dev/null 2>&1 && dnf -y install socat > /dev/null 2>&1
-            fi
-            ;;
-        arch | manjaro | parch)
-            pacman -Sy --noconfirm socat > /dev/null 2>&1
-            ;;
-        opensuse-tumbleweed | opensuse-leap)
-            zypper refresh > /dev/null 2>&1 && zypper -q install -y socat > /dev/null 2>&1
-            ;;
-        alpine)
-            apk add socat curl openssl flock dcron > /dev/null 2>&1
-            ;;
-        *)
-            LOGW "Unsupported OS for automatic socat installation"
-            ;;
-    esac
+    ensure_socat
 
     # Choose port for HTTP-01 listener (default 80, allow override)
     local WebPort=""
@@ -2462,20 +2436,9 @@ ssl_cert_issue_for_ip() {
     return 0
 }
 
-ssl_cert_issue() {
-    local existing_webBasePath=$(${xui_folder}/veilo setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}')
-    local existing_port=$(${xui_folder}/veilo setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
-    # check for acme.sh first
-    if ! command -v ~/.acme.sh/acme.sh &> /dev/null; then
-        echo "acme.sh could not be found. we will install it"
-        install_acme
-        if [ $? -ne 0 ]; then
-            LOGE "install acme failed, please check logs"
-            exit 1
-        fi
-    fi
-
-    # install socat
+ensure_socat() {
+    # Skip the package manager when socat exists: a busy apt (unattended upgrades) must not block issuing.
+    command -v socat > /dev/null 2>&1 && return 0
     case "${release}" in
         ubuntu | debian | armbian)
             apt-get update > /dev/null 2>&1 && apt-get install socat -y > /dev/null 2>&1
@@ -2497,17 +2460,34 @@ ssl_cert_issue() {
             zypper refresh > /dev/null 2>&1 && zypper -q install -y socat > /dev/null 2>&1
             ;;
         alpine)
-            apk add socat curl openssl > /dev/null 2>&1
+            apk add socat curl openssl flock dcron > /dev/null 2>&1
             ;;
         *)
             LOGW "Unsupported OS for automatic socat installation"
             ;;
     esac
-    if [ $? -ne 0 ]; then
-        LOGE "install socat failed, please check logs"
+    command -v socat > /dev/null 2>&1
+}
+
+ssl_cert_issue() {
+    local existing_webBasePath=$(${xui_folder}/veilo setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}')
+    local existing_port=$(${xui_folder}/veilo setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
+    # check for acme.sh first
+    if ! command -v ~/.acme.sh/acme.sh &> /dev/null; then
+        echo "acme.sh could not be found. we will install it"
+        install_acme
+        if [ $? -ne 0 ]; then
+            LOGE "install acme failed, please check logs"
+            exit 1
+        fi
+    fi
+
+    # install socat
+    if ! ensure_socat; then
+        LOGE "install socat failed. If apt/dpkg is busy (e.g. unattended upgrades), wait a minute and retry, or run: apt-get install -y socat"
         exit 1
     else
-        LOGI "install socat succeed..."
+        LOGI "socat is ready"
     fi
 
     # get the domain here, and we need to verify it
