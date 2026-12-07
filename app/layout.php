@@ -15,7 +15,7 @@ function page_head(string $title, string $description = ''): void
 <meta name="description" content="<?= e($desc) ?>">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/app.css?v=5">
+<link rel="stylesheet" href="/assets/app.css?v=6">
 </head>
 <body>
 <div class="wrap">

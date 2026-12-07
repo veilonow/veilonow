@@ -43,6 +43,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (($_POST['action'] ?? '') === 'retry') {
         fulfil_order((int) ($_POST['order'] ?? 0));
         flash('Retried activation for order #' . (int) $_POST['order'] . '.');
+    } elseif (($_POST['action'] ?? '') === 'set_route') {
+        $uid = (int) ($_POST['user'] ?? 0);
+        $routeId = (int) ($_POST['route'] ?? 0);
+        $q = db()->prepare('SELECT * FROM users WHERE id = ?');
+        $q->execute([$uid]);
+        $target = $q->fetch();
+        $routes = route_rows();
+        if (!$target || empty($target['client_email']) || !isset($routes[$routeId])) {
+            flash('Pick an active route for a customer who has a VPN user.', 'err');
+        } else {
+            // An admin push may go outside the package: the route joins the customer's allowed list.
+            $allowed = csv_ids((string) $target['allowed_routes']);
+            $newAllowed = $allowed && !in_array($routeId, $allowed, true) ? implode(',', array_merge($allowed, [$routeId])) : (string) $target['allowed_routes'];
+            $set = db()->prepare('UPDATE users SET route_id = ?, allowed_routes = ? WHERE id = ?');
+            $set->execute([$routeId, $newAllowed, $uid]);
+            try {
+                sync_routing();
+                flash('Their next connections use it; if they are connected now, they need to reconnect once.', 'ok', '✓ ' . $target['email'] . ' moved to ' . trim($routes[$routeId]['badge'] . ' ' . $routes[$routeId]['name']));
+            } catch (Throwable $e) {
+                $set->execute([$target['route_id'], $target['allowed_routes'], $uid]);
+                record_routing_error($e);
+                flash('The panel could not be updated, so nothing changed: ' . $e->getMessage(), 'err');
+            }
+        }
     } elseif (($_POST['action'] ?? '') === 'check') {
         $orderId = (int) ($_POST['order'] ?? 0);
         try {
@@ -129,7 +153,7 @@ try {
     $usageError = $e->getMessage();
 }
 $lastPlan = db()->query("SELECT user_id, plan FROM orders WHERE provisioned_at IS NOT NULL ORDER BY provisioned_at")->fetchAll(PDO::FETCH_KEY_PAIR);
-$routeNames = array_map(static fn ($r) => trim($r['badge'] . ' ' . $r['name']), route_rows(false));
+$activeRoutes = route_rows();
 $nowMs = (int) (microtime(true) * 1000);
 ?>
 <?php if ($usage === null): ?><div class="flash err">Could not read usage from the panel: <?= e($usageError) ?></div><?php endif; ?>
@@ -167,7 +191,12 @@ $nowMs = (int) (microtime(true) * 1000);
         <?php else: ?>—<?php endif; ?></td>
         <td><?= $expiry > 0 ? e(date('j M Y', intdiv($expiry, 1000))) . '<div class="muted" style="font-size:12px">' . e($expiry > $nowMs ? ceil(($expiry - $nowMs) / 86400000) . ' days left' : 'ended') . '</div>' : '—' ?></td>
         <td><span class="pill <?= e($cls) ?>"><?= e($status) ?></span></td>
-        <td><?= $rid !== null ? e($routeNames[$rid] ?? '—') : '—' ?></td>
+        <td><?php if ($u['client_email']): ?>
+          <form method="post" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="set_route"><input type="hidden" name="user" value="<?= (int) $u['id'] ?>">
+            <select name="route" onchange="this.form.submit()" style="margin:0; min-width:150px">
+              <?php foreach ($activeRoutes as $id => $r): ?><option value="<?= (int) $id ?>"<?= $id === $rid ? ' selected' : '' ?>><?= e(trim($r['badge'] . ' ' . $r['name'])) ?></option><?php endforeach; ?>
+            </select><noscript><button class="btn small" type="submit">Move</button></noscript></form>
+        <?php else: ?>—<?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
   </table>

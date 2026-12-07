@@ -127,3 +127,4 @@ footer .links a { color: var(--muted); margin-left: 16px; }
 .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .actions form { margin: 0; }
 td.actions { min-width: 190px; }
+td select { background: var(--card2); color: var(--text, #e8e8f2); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 14px; }
