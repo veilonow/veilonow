@@ -13,6 +13,7 @@ require APP_DIR . '/panel.php';
 require APP_DIR . '/nowpayments.php';
 require APP_DIR . '/provision.php';
 require APP_DIR . '/layout.php';
+require APP_DIR . '/mailer.php';
 
 function config(): array
 {
@@ -283,11 +284,4 @@ function human_bytes(int|float $b): string
     }
     $gb = $b / 1073741824;
     return $gb >= 1024 ? round($gb / 1024, 2) . ' TB' : round($gb, $gb < 10 ? 2 : 1) . ' GB';
-}
-
-function send_mail(string $to, string $subject, string $body): bool
-{
-    $from = cfg('mail_from', 'no-reply@' . (parse_url(site_url(), PHP_URL_HOST) ?: 'localhost'));
-    $headers = 'From: ' . cfg('site_name', 'Veilo') . " <$from>\r\nContent-Type: text/plain; charset=UTF-8";
-    return @mail($to, $subject, $body, $headers);
 }

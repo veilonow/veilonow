@@ -23,7 +23,7 @@ function subscription_url(array $user): ?string
  * Applies a plan to the user's panel client, creating the client on first use.
  * time: unlimited data, days added on top of any time left; data: fresh allowance for N days; trial: new client only.
  */
-function apply_plan(array $user, array $plan, ?Panel $panel = null): void
+function apply_plan(array $user, array $plan, ?Panel $panel = null): array
 {
     $panel ??= Panel::fromConfig();
     $nowMs = (int) (microtime(true) * 1000);
@@ -48,7 +48,7 @@ function apply_plan(array $user, array $plan, ?Panel $panel = null): void
         db()->prepare('UPDATE users SET client_email = ?, sub_id = ?, plan_kind = ? WHERE id = ?')
             ->execute([$clientEmail, $subId, $plan['type'], $user['id']]);
         set_plan_routes((int) $user['id'], $plan);
-        return;
+        return $client;
     }
 
     if ($plan['type'] === 'trial') {
@@ -61,6 +61,7 @@ function apply_plan(array $user, array $plan, ?Panel $panel = null): void
     $panel->resetTraffic((string) $user['client_email']);
     db()->prepare('UPDATE users SET plan_kind = ? WHERE id = ?')->execute([$plan['type'], $user['id']]);
     set_plan_routes((int) $user['id'], $plan);
+    return $fields;
 }
 
 /** Stores which routes the new package allows, keeps the customer's pick when still allowed, then syncs the panel. */
@@ -127,13 +128,26 @@ function fulfil_order(int $orderId): void
         if (!$user || !$plan) {
             throw new RuntimeException('Order refers to a missing user or plan.');
         }
-        apply_plan($user, $plan);
+        $fields = apply_plan($user, $plan);
         $pdo->prepare('UPDATE orders SET error = NULL WHERE id = ?')->execute([$orderId]);
     } catch (Throwable $e) {
         $pdo->prepare('UPDATE orders SET provisioned_at = NULL, error = ? WHERE id = ?')
             ->execute([substr($e->getMessage(), 0, 500), $orderId]);
         error_log('Veilo shop: provisioning order ' . $orderId . ' failed: ' . $e->getMessage());
+        email_admin('Activation failed for order #' . $orderId, 'A paid order could not be activated',
+            ['Order' => '#' . $orderId, 'Customer' => (string) ($user['email'] ?? '?'), 'Reason' => $e->getMessage(),
+             'Fix' => 'Open admin and click Retry activation']);
+        return;
     }
+    $u->execute([$order['user_id']]);
+    $user = $u->fetch();
+    $q = $pdo->prepare('SELECT * FROM orders WHERE id = ?');
+    $q->execute([$orderId]);
+    $order = $q->fetch();
+    email_plan_active($user, $plan, $fields, $order);
+    email_admin('New sale: ' . $plan['name'] . ' — ' . money((float) $order['amount'], $order['currency']),
+        'You made a sale', ['Order' => '#' . $orderId, 'Customer' => $user['email']] + plan_rows($plan, $fields)
+        + ['Paid' => money((float) $order['amount'], $order['currency']) . ($order['pay_currency'] ? ' in ' . strtoupper((string) $order['pay_currency']) : '')]);
 }
 
 /**

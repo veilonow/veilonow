@@ -25,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             db()->prepare('INSERT INTO users(email, pass, created_at) VALUES (?,?,?)')
                 ->execute([$email, password_hash($pass, PASSWORD_DEFAULT), time()]);
             login_user((int) db()->lastInsertId());
+            email_welcome($email);
             if ($wantTrial) {
                 redirect('/account.php?start_trial=1');
             }

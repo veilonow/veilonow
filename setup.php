@@ -12,10 +12,19 @@ $cfg = config() + [
     'inbound_ids' => '', 'sub_base' => '', 'flow' => 'xtls-rprx-vision', 'limit_ip' => 0,
     'np_api_key' => '', 'np_ipn_secret' => '', 'np_sandbox' => false,
     'admin_email' => '', 'admin_pass_hash' => '', 'support_contact' => '', 'mail_from' => '',
+    'smtp_host' => '', 'smtp_pass' => '',
 ];
-$secretFields = ['panel_token', 'np_api_key', 'np_ipn_secret'];
+$secretFields = ['panel_token', 'np_api_key', 'np_ipn_secret', 'smtp_pass'];
 $errors = [];
 $inbounds = null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$firstRun && ($_POST['action'] ?? '') === 'test_mail') {
+    require_csrf();
+    $ok = mail_template((string) cfg('admin_email'), 'Test email from ' . cfg('site_name', 'Veilo'), 'Email is working',
+        ['This is a test from your shop. Customers now get emails when they sign up, start a trial and pay.']);
+    flash($ok ? 'Test email sent to ' . cfg('admin_email') . '. Check the inbox (and spam, the first time).' : 'Sending failed: ' . last_mail_error(), $ok ? 'ok' : 'err');
+    redirect('/setup.php#email');
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
@@ -26,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
     $new = $cfg;
-    foreach (['site_name', 'base_url', 'panel_url', 'inbound_ids', 'sub_base', 'flow', 'admin_email', 'support_contact', 'mail_from'] as $f) {
+    foreach (['site_name', 'base_url', 'panel_url', 'inbound_ids', 'sub_base', 'flow', 'admin_email', 'support_contact', 'mail_from', 'smtp_host'] as $f) {
         $new[$f] = trim((string) ($_POST[$f] ?? ''));
     }
     foreach ($secretFields as $f) {
@@ -113,7 +122,11 @@ if (!$firstRun) {
     <?php field('site_name', 'Shop name', $cfg['site_name']); ?>
     <?php field('base_url', 'Website address', $cfg['base_url'], 'url', 'e.g. https://veilonow.io'); ?>
     <?php field('support_contact', 'Support contact (email or link)', $cfg['support_contact'], 'text', 'Shown in the footer, e.g. support@veilonow.io or https://t.me/yourchannel'); ?>
-    <?php field('mail_from', 'Send emails from', $cfg['mail_from'], 'email', 'For password-reset emails, e.g. no-reply@veilonow.io (create it in Hostinger email first).'); ?>
+
+    <h3 id="email" style="margin:26px 0 0">Email</h3>
+    <?php field('mail_from', 'Send emails from (mailbox)', $cfg['mail_from'], 'email', 'A mailbox you created in Hostinger, e.g. admin@veilonow.io. Customers get welcome, trial, payment and password-reset emails from it; you get one for every sale.'); ?>
+    <?php field('smtp_pass', 'Mailbox password', '', 'password', $cfg['smtp_pass'] ? 'Saved. Leave blank to keep it.' : 'The password of that mailbox. Without it, emails often land in spam or are not delivered at all.'); ?>
+    <?php field('smtp_host', 'Mail server (optional)', $cfg['smtp_host'], 'text', 'Leave blank for Hostinger (smtp.hostinger.com:465).'); ?>
 
     <h3 style="margin:26px 0 0">Veilo panel</h3>
     <?php field('panel_url', 'Panel address', $cfg['panel_url'], 'url', 'Full address you open the panel with, including the port and secret path, e.g. https://vpn.example.com:5984/XBNJ8a6q92oKM4feOW'); ?>
@@ -134,5 +147,10 @@ if (!$firstRun) {
 
     <button class="btn" type="submit">Save settings</button>
   </form>
+  <?php if (!$firstRun): ?>
+    <?php $mailErr = last_mail_error(); if ($mailErr !== ''): ?><div class="flash err" style="margin-top:18px">Last email failed: <?= e($mailErr) ?></div><?php endif; ?>
+    <form method="post" style="margin-top:14px"><?= csrf_field() ?><input type="hidden" name="action" value="test_mail">
+      <button class="btn ghost" type="submit">Send test email to <?= e((string) cfg('admin_email')) ?></button></form>
+  <?php endif; ?>
 </div>
 <?php page_foot();

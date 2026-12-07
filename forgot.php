@@ -11,9 +11,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $token = bin2hex(random_bytes(20));
             db()->prepare('UPDATE users SET reset_token = ?, reset_expires = ? WHERE id = ?')
                 ->execute([hash('sha256', $token), time() + 3600, $id]);
-            send_mail($email, 'Reset your ' . cfg('site_name', 'Veilo') . ' password',
-                "Someone asked to reset the password for this account.\n\nOpen this link within 1 hour to choose a new password:\n"
-                . site_url('/reset.php?t=' . $token) . "\n\nIf this wasn't you, ignore this email.");
+            mail_template($email, 'Reset your ' . cfg('site_name', 'Veilo') . ' password', 'Reset your password',
+                ['Someone asked to reset the password for this account. The link works for 1 hour.', "If this wasn't you, ignore this email; your password stays the same."],
+                [], ['Choose a new password', site_url('/reset.php?t=' . $token)]);
         }
     }
     $sent = true;
