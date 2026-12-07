@@ -114,3 +114,60 @@ function fulfil_order(int $orderId): void
         error_log('Veilo shop: provisioning order ' . $orderId . ' failed: ' . $e->getMessage());
     }
 }
+
+/**
+ * Applies a NOWPayments payment record (from a signed IPN or our own API lookup) to its order.
+ * Returns a short human-readable outcome.
+ */
+function apply_payment(array $data, ?int $expectOrderId = null): string
+{
+    $orderId = (int) ($data['order_id'] ?? 0);
+    if ($expectOrderId !== null && $orderId !== $expectOrderId) {
+        throw new RuntimeException('That payment belongs to order #' . $orderId . ', not #' . $expectOrderId . '.');
+    }
+    $q = db()->prepare('SELECT * FROM orders WHERE id = ?');
+    $q->execute([$orderId]);
+    $order = $q->fetch();
+    if (!$order) {
+        throw new RuntimeException('No order #' . $orderId . ' on this website.');
+    }
+
+    $status = (string) ($data['payment_status'] ?? '');
+    $paymentId = (string) ($data['payment_id'] ?? '');
+    $payCurrency = (string) ($data['pay_currency'] ?? '');
+    $priceOk = abs((float) ($data['price_amount'] ?? 0) - (float) $order['amount']) < 0.01
+        && strtolower((string) ($data['price_currency'] ?? '')) === strtolower($order['currency']);
+    $map = [
+        'waiting' => 'pending', 'confirming' => 'pending', 'sending' => 'pending',
+        'confirmed' => 'pending', 'partially_paid' => 'partial',
+        'failed' => 'failed', 'refunded' => 'refunded', 'expired' => 'expired',
+    ];
+
+    if ($status === 'finished' && $priceOk) {
+        db()->prepare("UPDATE orders SET status = 'paid', paid_at = COALESCE(paid_at, ?), payment_id = ?, pay_currency = ? WHERE id = ? AND status != 'paid'")
+            ->execute([time(), $paymentId, $payCurrency, $orderId]);
+        fulfil_order($orderId);
+        return 'finished';
+    }
+    if ($status === 'finished') {
+        db()->prepare("UPDATE orders SET status = 'review', payment_id = ?, pay_currency = ?, error = 'Amount or currency does not match the order' WHERE id = ? AND status != 'paid'")
+            ->execute([$paymentId, $payCurrency, $orderId]);
+        return 'review';
+    }
+    if ($order['status'] !== 'paid' && isset($map[$status])) {
+        db()->prepare('UPDATE orders SET status = ?, payment_id = ?, pay_currency = ? WHERE id = ?')
+            ->execute([$map[$status], $paymentId, $payCurrency, $orderId]);
+    }
+    return $status;
+}
+
+/** Remembers the last IPN request so the admin can see whether NOWPayments reaches the site. */
+function record_ipn(string $outcome): void
+{
+    @file_put_contents(DATA_DIR . '/ipn-last.txt', date('j M Y H:i') . ' — ' . $outcome);
+}
+
+function last_ipn(): string
+{
+    return is_file(DATA_DIR . '/ipn-last.txt') ? (string) file_get_contents(DATA_DIR . '/ipn-last.txt') : '';
+}

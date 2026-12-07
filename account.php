@@ -1,6 +1,21 @@
 <?php
 require __DIR__ . '/app/bootstrap.php';
 $user = require_user();
+$npId = (string) ($_GET['NP_id'] ?? '');
+$returnOrder = (int) ($_GET['paid'] ?? 0);
+if ($npId !== '' && $returnOrder) {
+    $own = db()->prepare("SELECT id FROM orders WHERE id = ? AND user_id = ? AND status != 'paid'");
+    $own->execute([$returnOrder, $user['id']]);
+    if ($own->fetch()) {
+        try {
+            apply_payment(NowPayments::getPayment($npId), $returnOrder);
+            $user = require_user();
+        } catch (Throwable $e) {
+            error_log('Veilo shop: return check for order ' . $returnOrder . ' failed: ' . $e->getMessage());
+        }
+    }
+}
+
 
 $info = null;
 $panelError = false;

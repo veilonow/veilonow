@@ -43,6 +43,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (($_POST['action'] ?? '') === 'retry') {
         fulfil_order((int) ($_POST['order'] ?? 0));
         flash('Retried activation for order #' . (int) $_POST['order'] . '.');
+    } elseif (($_POST['action'] ?? '') === 'check') {
+        $orderId = (int) ($_POST['order'] ?? 0);
+        try {
+            $payment = NowPayments::getPayment(trim((string) ($_POST['payment_id'] ?? '')));
+            $outcome = apply_payment($payment, $orderId);
+            $o = db()->prepare('SELECT status, provisioned_at, error FROM orders WHERE id = ?');
+            $o->execute([$orderId]);
+            $o = $o->fetch();
+            if ($o['status'] === 'paid' && $o['provisioned_at']) {
+                flash('Order #' . $orderId . ' is paid and the customer\'s plan is active.');
+            } elseif ($o['status'] === 'paid') {
+                flash('Order #' . $orderId . ' is paid, but the panel did not respond: ' . $o['error'], 'err');
+            } else {
+                flash('NOWPayments says this payment is "' . $outcome . '", so nothing was activated yet.', 'err');
+            }
+        } catch (Throwable $e) {
+            flash($e->getMessage(), 'err');
+        }
     } elseif (($_POST['action'] ?? '') === 'logout') {
         unset($_SESSION['admin']);
         redirect('/');
@@ -73,6 +91,11 @@ page_head('Admin');
 </div>
 
 <h2 style="text-align:left; font-size:22px; margin-top:30px">Orders</h2>
+<?php $ipn = last_ipn(); $ipnOk = str_contains($ipn, 'accepted:'); ?>
+<div class="flash <?= $ipnOk ? 'ok' : 'err' ?>" style="text-align:left">
+  Last payment notification from NOWPayments: <b><?= $ipn !== '' ? e($ipn) : 'none received yet' ?></b>
+  <?php if (!$ipnOk): ?><div style="font-size:13px; margin-top:6px">If a pending order is finished in NOWPayments, paste its Payment ID below and click Check — the website asks NOWPayments directly and activates the plan.</div><?php endif; ?>
+</div>
 <div class="card" style="overflow-x:auto">
   <table>
     <tr><th>#</th><th>Date</th><th>Customer</th><th>Plan</th><th>Amount</th><th>Status</th><th></th></tr>
@@ -86,6 +109,8 @@ page_head('Admin');
         <td><span class="pill <?= e($o['status']) ?>"><?= e($o['status']) ?></span><?php if ($o['error']): ?><div class="muted" style="font-size:12px; max-width:260px"><?= e($o['error']) ?></div><?php endif; ?></td>
         <td><?php if ($o['status'] === 'paid' && !$o['provisioned_at']): ?>
           <form method="post" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="retry"><input type="hidden" name="order" value="<?= (int) $o['id'] ?>"><button class="btn small" type="submit">Retry activation</button></form>
+        <?php elseif ($o['status'] !== 'paid'): ?>
+          <form method="post" style="margin:0; display:flex; gap:6px"><?= csrf_field() ?><input type="hidden" name="action" value="check"><input type="hidden" name="order" value="<?= (int) $o['id'] ?>"><input name="payment_id" placeholder="Payment ID" value="<?= e((string) $o['payment_id']) ?>" style="width:130px; margin:0" required><button class="btn small" type="submit">Check</button></form>
         <?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
