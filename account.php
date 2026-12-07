@@ -119,9 +119,10 @@ page_head('My account');
       <h3 style="margin-top:0">Get the app</h3>
     <?php endif; ?>
     <div class="apps">
-      <a href="https://github.com/hiddify/hiddify-app/releases" target="_blank" rel="noopener">Hiddify <span class="muted">iPhone · Android · Windows · Mac</span></a>
-      <a href="https://github.com/2dust/v2rayNG/releases" target="_blank" rel="noopener">v2rayNG <span class="muted">Android</span></a>
-      <a href="https://github.com/2dust/v2rayN/releases" target="_blank" rel="noopener">v2rayN <span class="muted">Windows</span></a>
+      <a href="/download.php#ios">📱 iPhone & iPad <span class="muted">Hiddify · App Store</span></a>
+      <a href="/download.php#android">🤖 Android <span class="muted">Hiddify · Google Play</span></a>
+      <a href="/download.php#windows">🪟 Windows · 💻 Mac · 🐧 Linux <span class="muted">Hiddify</span></a>
+      <a href="/download.php" style="justify-content:center; color:var(--accent)">All apps &amp; downloads →</a>
     </div>
   </div>
 </div>

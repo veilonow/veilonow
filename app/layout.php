@@ -31,7 +31,7 @@ function toggleTheme() {
   try { localStorage.setItem('theme', t); } catch (e) {}
 }
 </script>
-<link rel="stylesheet" href="/assets/app.css?v=11">
+<link rel="stylesheet" href="/assets/app.css?v=12">
 <script src="/assets/a.js?v=3" defer></script>
 <?php if (chat_enabled() && !preg_match('#^/(admin|setup)#', (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))): ?>
 <script src="/assets/chat.js?v=1" defer data-name="<?= e(chat_bot_name()) ?>" data-welcome="<?= e(trim((string) cfg('ai_welcome', '')) ?: 'Hi! 👋 Ask me anything about ' . cfg('site_name', 'Veilo') . ' — setup, locations, payment. You can also try it free.') ?>"></script>
@@ -44,6 +44,7 @@ function toggleTheme() {
     <nav>
       <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Light / dark" aria-label="Switch light or dark mode"></button>
       <a href="/#pricing">Pricing</a>
+      <a href="/download.php">Download</a>
       <a href="/#faq">FAQ</a>
       <?php if ($user): ?>
         <a class="btn small" href="/account.php">My account</a>

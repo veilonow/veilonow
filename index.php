@@ -73,6 +73,18 @@ page_head(cfg('site_name', 'Veilo'));
   <?php endif; ?>
 </section>
 
+<section id="apps">
+  <h2>Apps for every device</h2>
+  <p class="sub">Free apps that support VLESS Reality. Install one, add your link, connect.</p>
+  <div class="platforms">
+    <a href="/download.php#ios"><span>📱</span>iPhone & iPad</a>
+    <a href="/download.php#android"><span>🤖</span>Android</a>
+    <a href="/download.php#windows"><span>🪟</span>Windows</a>
+    <a href="/download.php#mac"><span>💻</span>macOS</a>
+    <a href="/download.php#linux"><span>🐧</span>Linux</a>
+  </div>
+</section>
+
 <section id="faq">
   <h2 style="margin-bottom:22px">Questions</h2>
   <details><summary>Why VLESS instead of a SOCKS proxy?</summary><p>A SOCKS5 proxy only forwards your traffic: it doesn't encrypt anything, and the username and password travel in plain text. Anyone on the same Wi-Fi or network can see which sites you visit, and SOCKS traffic is easy to recognise and block. VLESS with Reality encrypts the whole connection with modern TLS 1.3, only accepts your personal key, and looks like an ordinary visit to a popular HTTPS website, so it's private and hard to block.</p></details>
