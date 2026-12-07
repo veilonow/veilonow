@@ -142,9 +142,16 @@ function try_sync_routing(): bool
 {
     try {
         sync_routing();
+        @unlink(DATA_DIR . '/routing-error.txt');
         return true;
     } catch (Throwable $e) {
         error_log('Veilo shop: routing sync failed: ' . $e->getMessage());
+        @file_put_contents(DATA_DIR . '/routing-error.txt', date('Y-m-d H:i') . ' — ' . $e->getMessage());
         return false;
     }
+}
+
+function last_routing_error(): string
+{
+    return is_file(DATA_DIR . '/routing-error.txt') ? (string) file_get_contents(DATA_DIR . '/routing-error.txt') : '';
 }

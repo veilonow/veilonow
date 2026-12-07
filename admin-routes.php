@@ -54,7 +54,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $id = (int) db()->lastInsertId();
         }
         $synced = try_sync_routing();
-        flash('Route saved.' . ($synced ? ' The panel was updated.' : ' Saved here, but the panel could not be updated right now; it will catch up on the next change.'), $synced ? 'ok' : 'err');
+        flash('Route saved.' . ($synced ? ' The panel was updated.' : ' But the panel could not be updated yet — see the reason below.'), $synced ? 'ok' : 'err');
+        redirect('/admin-routes.php');
+    }
+
+    if ($action === 'sync') {
+        $ok = try_sync_routing();
+        flash($ok ? 'Panel updated: all routes and customer choices are in place.' : 'The panel still could not be updated — see the reason below.', $ok ? 'ok' : 'err');
         redirect('/admin-routes.php');
     }
 
@@ -95,6 +101,12 @@ page_head('Routes');
 ?>
 <h1 style="font-size:32px; margin:10px 0">Routes</h1>
 <?php admin_nav('/admin-routes.php'); ?>
+
+<?php if ($syncErr = last_routing_error()): ?>
+  <div class="flash err"><b>The panel is out of date.</b> Last attempt to update it failed: <?= e($syncErr) ?>
+    <form method="post" style="margin:10px 0 0"><?= csrf_field() ?><input type="hidden" name="action" value="sync"><button class="btn small" type="submit">Sync now</button></form>
+  </div>
+<?php endif; ?>
 
 <?php if ($testResult): [$tid, $tok, $tdata] = $testResult; ?>
   <div class="flash <?= $tok ? 'ok' : 'err' ?>">Test of “<?= e($routes[$tid]['name'] ?? '') ?>”:
