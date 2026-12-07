@@ -14,6 +14,7 @@ require APP_DIR . '/nowpayments.php';
 require APP_DIR . '/provision.php';
 require APP_DIR . '/layout.php';
 require APP_DIR . '/mailer.php';
+require APP_DIR . '/reminders.php';
 
 function config(): array
 {
@@ -120,6 +121,9 @@ function db(): PDO
     $cols = array_column($pdo->query('PRAGMA table_info(users)')->fetchAll(), 'name');
     if (!in_array('route_id', $cols, true)) {
         $pdo->exec('ALTER TABLE users ADD COLUMN route_id INTEGER');
+    }
+    if (!in_array('notices', $cols, true)) {
+        $pdo->exec("ALTER TABLE users ADD COLUMN notices TEXT NOT NULL DEFAULT '{}'");
     }
     if (!in_array('allowed_routes', $cols, true)) {
         $pdo->exec("ALTER TABLE users ADD COLUMN allowed_routes TEXT NOT NULL DEFAULT ''");

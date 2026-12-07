@@ -91,6 +91,8 @@ page_head('Admin');
 </div>
 
 <h2 style="text-align:left; font-size:22px; margin-top:30px">Orders</h2>
+<?php $rem = last_reminder_run(); ?>
+<div class="muted" style="font-size:13px; margin:-4px 0 10px">Expiry reminders last ran: <?= $rem !== '' ? e($rem) : 'not yet — the hourly job is not running' ?></div>
 <?php $ipn = last_ipn(); $ipnOk = str_contains($ipn, 'accepted:'); ?>
 <div class="flash <?= $ipnOk ? 'ok' : 'err' ?>" style="text-align:left">
   Last payment notification from NOWPayments: <b><?= $ipn !== '' ? e($ipn) : 'none received yet' ?></b>
