@@ -89,10 +89,12 @@ page_head('Settings');
   <?php foreach ($errors as $err): ?><div class="flash err"><?= e($err) ?></div><?php endforeach; ?>
 
   <?php if (is_array($inbounds)): ?>
-    <div class="flash ok">Panel connected. Inbounds found:
-      <?php foreach ($inbounds as $ib): ?>
-        <div>ID <b><?= (int) ($ib['id'] ?? 0) ?></b> — <?= e(($ib['remark'] ?? '') . ' · ' . ($ib['protocol'] ?? '') . ' · port ' . ($ib['port'] ?? '')) ?><?= empty($ib['enable']) ? ' (disabled)' : '' ?></div>
+    <?php $chosen = array_filter(array_map('intval', preg_split('/[\s,]+/', (string) $cfg['inbound_ids']))); ?>
+    <div class="flash ok">✓ Website is connected to your panel. Inbounds on the panel:
+      <?php foreach ($inbounds as $ib): $id = (int) ($ib['id'] ?? 0); ?>
+        <div>ID <b><?= $id ?></b> — <?= e(($ib['remark'] ?? '') . ' · ' . ($ib['protocol'] ?? '') . ' · port ' . ($ib['port'] ?? '')) ?><?= empty($ib['enable']) ? ' (disabled)' : '' ?><?= in_array($id, $chosen, true) ? ' — <b>new customers are added here ✓</b>' : '' ?></div>
       <?php endforeach; ?>
+      <?php if (!$chosen): ?><div style="margin-top:6px">⚠ Enter an inbound ID below and save, so customers can be created.</div><?php endif; ?>
     </div>
   <?php elseif (is_string($inbounds)): ?>
     <div class="flash err">Couldn't reach the panel: <?= e($inbounds) ?></div>
