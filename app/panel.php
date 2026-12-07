@@ -59,11 +59,17 @@ final class Panel
     /** @return array{xraySetting: string, outboundTestUrl: string} */
     public function xrayTemplate(): array
     {
-        $obj = (array) $this->call('POST', '/panel/api/xray/', []);
-        $setting = $obj['xraySetting'] ?? '';
+        // The panel answers with obj as a JSON string whose xraySetting is a raw JSON object;
+        // decode to objects (not arrays) so empty sections like "log": {} survive the round trip.
+        $obj = $this->call('POST', '/panel/api/xray/', []);
+        $data = is_string($obj) ? json_decode($obj) : json_decode((string) json_encode($obj));
+        if (!$data instanceof stdClass || !isset($data->xraySetting)) {
+            throw new RuntimeException('The panel did not return its Xray config.');
+        }
+        $setting = $data->xraySetting;
         return [
-            'xraySetting' => is_string($setting) ? $setting : json_encode($setting),
-            'outboundTestUrl' => (string) ($obj['outboundTestUrl'] ?? ''),
+            'xraySetting' => is_string($setting) ? $setting : (string) json_encode($setting, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            'outboundTestUrl' => (string) ($data->outboundTestUrl ?? ''),
         ];
     }
 

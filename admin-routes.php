@@ -103,10 +103,9 @@ page_head('Routes');
 <?php admin_nav('/admin-routes.php'); ?>
 
 <?php if ($syncErr = last_routing_error()): ?>
-  <div class="flash err"><b>The panel is out of date.</b> Last attempt to update it failed: <?= e($syncErr) ?>
-    <form method="post" style="margin:10px 0 0"><?= csrf_field() ?><input type="hidden" name="action" value="sync"><button class="btn small" type="submit">Sync now</button></form>
-  </div>
+  <div class="flash err"><b>The panel is out of date.</b> Last attempt to update it failed: <?= e($syncErr) ?></div>
 <?php endif; ?>
+<form method="post" style="margin:0 0 14px"><?= csrf_field() ?><input type="hidden" name="action" value="sync"><button class="btn small ghost" type="submit">↻ Sync routes with panel</button> <span class="muted" style="font-size:13px">Pushes every route and every customer's choice to the panel.</span></form>
 
 <?php if ($testResult): [$tid, $tok, $tdata] = $testResult; ?>
   <div class="flash <?= $tok ? 'ok' : 'err' ?>">Test of “<?= e($routes[$tid]['name'] ?? '') ?>”:

@@ -134,6 +134,7 @@ function sync_routing(?Panel $panel = null): void
             json_encode($cfg, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
             (string) ($state['outboundTestUrl'] ?? '')
         );
+        @unlink(DATA_DIR . '/routing-error.txt');
     } finally {
         flock($lock, LOCK_UN);
         fclose($lock);
@@ -148,10 +149,15 @@ function try_sync_routing(): bool
         @unlink(DATA_DIR . '/routing-error.txt');
         return true;
     } catch (Throwable $e) {
-        error_log('Veilo shop: routing sync failed: ' . $e->getMessage());
-        @file_put_contents(DATA_DIR . '/routing-error.txt', date('Y-m-d H:i') . ' — ' . $e->getMessage());
+        record_routing_error($e);
         return false;
     }
+}
+
+function record_routing_error(Throwable $e): void
+{
+    error_log('Veilo shop: routing sync failed: ' . $e->getMessage());
+    @file_put_contents(DATA_DIR . '/routing-error.txt', date('Y-m-d H:i') . ' — ' . $e->getMessage());
 }
 
 function last_routing_error(): string

@@ -29,7 +29,7 @@ try {
     flash('Switched to ' . $name . '. New connections use it right away; if a site still shows your old location, disconnect and reconnect your VPN app.');
 } catch (Throwable $e) {
     db()->prepare('UPDATE users SET route_id = ? WHERE id = ?')->execute([$previous, $user['id']]);
-    error_log('Veilo shop: route switch for user ' . $user['id'] . ' failed: ' . $e->getMessage());
+    record_routing_error($e);
     flash('We could not switch your route right now. Your current route still works; please try again shortly.', 'err');
 }
 redirect('/account.php#route');
