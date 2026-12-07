@@ -1,0 +1,8 @@
+# Serve /install and /install/ as the plain-text installer script
+DirectorySlash On
+<Files "index.html">
+  <If "%{REQUEST_URI} =~ m#^/install/?#">
+    ForceType text/plain
+  </If>
+</Files>
+RedirectMatch 404 /\.git
