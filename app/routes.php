@@ -107,22 +107,25 @@ function sync_routing(?Panel $panel = null): void
     flock($lock, LOCK_EX);
     try {
         $state = $panel->xrayTemplate();
-        $cfg = json_decode((string) ($state['xraySetting'] ?? ''), true);
-        if (!is_array($cfg)) {
+        // Decode as objects, not arrays: Xray needs empty sections like "stats": {} to stay objects.
+        $cfg = json_decode((string) ($state['xraySetting'] ?? ''));
+        if (!$cfg instanceof stdClass) {
             throw new RuntimeException('Could not read the Xray config from the panel.');
         }
         $before = json_encode($cfg);
-        $isOurs = static fn ($tag) => str_starts_with((string) $tag, ROUTE_TAG_PREFIX);
+        $notOurs = static fn ($item, string $field) => !str_starts_with((string) ($item->$field ?? ''), ROUTE_TAG_PREFIX);
 
         [$outbounds, $rules] = desired_routing();
-        $cfg['outbounds'] = array_merge(
-            array_values(array_filter($cfg['outbounds'] ?? [], static fn ($o) => !$isOurs($o['tag'] ?? ''))),
-            $outbounds
+        $cfg->outbounds = array_merge(
+            array_values(array_filter((array) ($cfg->outbounds ?? []), static fn ($o) => $notOurs($o, 'tag'))),
+            json_decode(json_encode($outbounds))
         );
-        $cfg['routing'] = $cfg['routing'] ?? [];
-        $cfg['routing']['rules'] = array_merge(
-            array_values(array_filter($cfg['routing']['rules'] ?? [], static fn ($r) => !$isOurs($r['ruleTag'] ?? ''))),
-            $rules
+        if (!isset($cfg->routing) || !$cfg->routing instanceof stdClass) {
+            $cfg->routing = new stdClass();
+        }
+        $cfg->routing->rules = array_merge(
+            array_values(array_filter((array) ($cfg->routing->rules ?? []), static fn ($r) => $notOurs($r, 'ruleTag'))),
+            json_decode(json_encode($rules))
         );
         if (json_encode($cfg) === $before) {
             return;
