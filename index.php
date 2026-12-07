@@ -48,7 +48,7 @@ page_head(cfg('site_name', 'Veilo'));
 
 <section id="pricing">
   <h2>Simple pricing</h2>
-  <p class="sub">Unlimited plans for everyday use, or data packs if you only need it now and then.</p>
+  <p class="sub">Pay only for the data you need. Buy again any time and the new data is added to what you have left.</p>
   <?php $grp = array_filter(plans(), static fn ($p) => $p['type'] === 'time'); if ($grp): ?>
   <div class="group-title">Unlimited data</div>
   <div class="plans">
@@ -77,7 +77,7 @@ page_head(cfg('site_name', 'Veilo'));
   <h2 style="margin-bottom:22px">Questions</h2>
   <details><summary>How do I connect?</summary><p>After you pay (or start your trial), your account page shows a personal subscription link and QR code. Install Hiddify (or another V2Ray/Xray app), tap “Add profile”, scan the QR code and press connect.</p></details>
   <details><summary>Which payment methods do you accept?</summary><p>Cryptocurrencies through our payment partner, including BTC, USDT, ETH, LTC and many others. Your plan activates automatically once the payment is confirmed on the blockchain, usually within minutes.</p></details>
-  <details><summary>What happens when my plan ends?</summary><p>Your connection pauses. Buy any plan and it reactivates on the same link, with no need to set anything up again. Unlimited plans add their days on top of the time you have left.</p></details>
+  <details><summary>What happens when my plan ends?</summary><p>Your connection pauses. Buy any package and it reactivates on the same link, with no need to set anything up again. Data you have not used yet is added to the new package.</p></details>
   <details><summary>How many devices can I use?</summary><p>Your link works on your own devices. Please don't share it with other people.</p></details>
   <details><summary>Do you offer refunds?</summary><p>Try the free trial first. Because crypto payments can't be reversed, purchases are generally final; contact support if something isn't working and we'll help.</p></details>
 </section>

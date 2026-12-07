@@ -160,7 +160,7 @@ page_head('My account');
 
 <section id="plans" style="padding-top:40px">
   <h2><?= $user['client_email'] ? 'Renew or upgrade' : 'Choose a plan' ?></h2>
-  <p class="sub">Unlimited plans add their days to the time you have left. Data packs start a fresh 30-day allowance.</p>
+  <p class="sub">A new package adds its data to what you have left, and never shortens your current end date.</p>
   <?php $grp = array_filter(plans(), static fn ($p) => $p['type'] === 'time'); if ($grp): ?>
   <div class="group-title">Unlimited data</div>
   <div class="plans">

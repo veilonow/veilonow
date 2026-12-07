@@ -15,13 +15,30 @@ function page_head(string $title, string $description = ''): void
 <meta name="description" content="<?= e($desc) ?>">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/app.css?v=7">
+<script>
+(function () {
+  var mq = matchMedia('(prefers-color-scheme: light)'), saved;
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  document.documentElement.dataset.theme = saved || (mq.matches ? 'light' : 'dark');
+  mq.addEventListener && mq.addEventListener('change', function (e) {
+    var s; try { s = localStorage.getItem('theme'); } catch (x) {}
+    if (!s) document.documentElement.dataset.theme = e.matches ? 'light' : 'dark';
+  });
+})();
+function toggleTheme() {
+  var t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('theme', t); } catch (e) {}
+}
+</script>
+<link rel="stylesheet" href="/assets/app.css?v=8">
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <a class="brand" href="/"><img src="/assets/logo.svg" alt=""><?= e($site) ?></a>
     <nav>
+      <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Light / dark" aria-label="Switch light or dark mode"></button>
       <a href="/#pricing">Pricing</a>
       <a href="/#faq">FAQ</a>
       <?php if ($user): ?>
