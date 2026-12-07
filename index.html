@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veilo — your own private VPN panel</title>
+<meta name="description" content="Veilo is a self-hosted Xray panel. Install it on your own server in one command and manage VLESS, Reality, VMess, Trojan and more from a clean web dashboard.">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:title" content="Veilo — your own private VPN panel">
+<meta property="og:description" content="Install on your own server in one command.">
+<style>
+  :root {
+    --bg: #0d0f1a; --card: #171a2e; --line: rgba(255,255,255,.08);
+    --text: #f2f1ff; --muted: rgba(242,241,255,.62); --accent: #8b7bff; --accent2: #5b47f5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: radial-gradient(ellipse 80% 60% at 30% 0%, #241f5c 0%, var(--bg) 60%) fixed, var(--bg);
+    color: var(--text); line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; color: var(--text); }
+  .brand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 6px 18px -6px rgba(109,91,255,.7); }
+  nav { display: flex; gap: 22px; font-size: 15px; }
+  nav a { color: var(--muted); }
+  nav a:hover { color: var(--text); text-decoration: none; }
+  .hero { text-align: center; padding: 72px 0 40px; }
+  .hero img { width: 88px; height: 88px; border-radius: 24px; box-shadow: 0 20px 50px -14px rgba(109,91,255,.8); }
+  h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.08; letter-spacing: -1.2px; margin: 26px 0 14px; }
+  h1 span { background: linear-gradient(120deg, #b9adff, #7c6cff 60%, #5b47f5); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { color: var(--muted); font-size: 18px; max-width: 620px; margin: 0 auto 34px; }
+  .cmd {
+    display: flex; align-items: center; gap: 12px; max-width: 640px; margin: 0 auto;
+    background: rgba(10,11,22,.75); border: 1px solid var(--line); border-radius: 14px; padding: 8px 8px 8px 18px;
+    box-shadow: 0 24px 60px -30px rgba(91,71,245,.6);
+  }
+  .cmd code { flex: 1; text-align: left; font: 15px/1.4 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; color: #e6e2ff; overflow-x: auto; white-space: nowrap; }
+  .cmd code b { color: var(--accent); font-weight: 500; }
+  button {
+    border: 0; cursor: pointer; font: 600 14px/1 inherit; font-family: inherit; color: #fff;
+    background: linear-gradient(135deg, #7c6cff, #5b47f5); padding: 12px 18px; border-radius: 10px;
+    box-shadow: 0 8px 20px -8px rgba(109,91,255,.8);
+  }
+  button:active { transform: translateY(1px); }
+  .hint { color: var(--muted); font-size: 14px; margin-top: 14px; }
+  .shot { margin: 56px auto 0; max-width: 960px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 40px 90px -40px rgba(0,0,0,.9); }
+  .shot img { display: block; width: 100%; height: auto; }
+  section { padding: 64px 0 8px; }
+  h2 { font-size: 28px; letter-spacing: -.5px; margin: 0 0 24px; text-align: center; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .card h3 { margin: 0 0 6px; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .steps { counter-reset: s; display: grid; gap: 12px; max-width: 680px; margin: 0 auto; padding: 0; list-style: none; }
+  .steps li { counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px 16px 58px; position: relative; color: var(--muted); }
+  .steps li b { color: var(--text); }
+  .steps li::before { content: counter(s); position: absolute; left: 18px; top: 15px; width: 26px; height: 26px; border-radius: 8px; background: rgba(139,123,255,.18); color: var(--accent); font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+  .steps code { background: rgba(255,255,255,.06); padding: 2px 6px; border-radius: 6px; font-size: 13px; color: #e6e2ff; }
+  footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 26px 0 40px; color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
+  @media (max-width: 560px) {
+    nav { display: none; }
+    .cmd { flex-direction: column; align-items: stretch; padding: 14px; }
+    .cmd code { font-size: 13px; }
+    .hero { padding-top: 44px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="./"><img src="assets/logo.svg" alt="">Veilo</a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#start">Get started</a>
+      <a href="https://docs.veilonow.io/">Docs</a>
+      <a href="https://github.com/veilonow/veilonow">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <img src="assets/logo.svg" alt="Veilo logo">
+    <h1>Your own private VPN,<br><span>on your own server.</span></h1>
+    <p class="lead">Veilo is a self-hosted Xray panel. Install it in one command, then create users, share links and QR codes, and watch traffic from a clean web dashboard.</p>
+    <div class="cmd">
+      <code id="cmd">bash &lt;(curl -Ls <b>veilonow.io/install</b>)</code>
+      <button type="button" id="copy">Copy</button>
+    </div>
+    <p class="hint">Run it as root on a fresh Ubuntu, Debian, CentOS, Alma, Rocky or Arch server.</p>
+    <div class="shot"><img src="assets/panel.png" alt="Veilo dashboard" loading="lazy"></div>
+  </div>
+
+  <section id="features">
+    <h2>Everything you need, nothing you don't</h2>
+    <div class="grid">
+      <div class="card"><h3>Modern protocols</h3><p>VLESS with Reality, VMess, Trojan, Shadowsocks, WireGuard, Hysteria2 and more.</p></div>
+      <div class="card"><h3>Users &amp; limits</h3><p>Per-user traffic quotas, expiry dates, device limits and one-tap QR sharing.</p></div>
+      <div class="card"><h3>Subscriptions</h3><p>One link per user that works in Hiddify, v2rayN, Streisand, Happ and other apps.</p></div>
+      <div class="card"><h3>Free SSL</h3><p>Let's Encrypt certificates for your domain, renewed automatically.</p></div>
+      <div class="card"><h3>Live stats</h3><p>CPU, memory, speed and per-user traffic, updated in real time.</p></div>
+      <div class="card"><h3>Telegram bot</h3><p>Get alerts and manage users from Telegram.</p></div>
+    </div>
+  </section>
+
+  <section id="start">
+    <h2>Get started in minutes</h2>
+    <ol class="steps">
+      <li><b>Point your domain to the server.</b> Add an A record for your domain with the server's IP, so Veilo can issue an SSL certificate.</li>
+      <li><b>Run the installer as root.</b> <code>bash &lt;(curl -Ls veilonow.io/install)</code>, then save the panel address, username and password it prints.</li>
+      <li><b>Set your public address.</b> In the panel, set the subscription <b>Reverse Proxy URI</b> and add your domain under <b>Hosts</b>, so client links point to your server.</li>
+      <li><b>Add a user and connect.</b> Create an inbound and a client, then scan the QR code in your VPN app.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <span>© <span id="y"></span> Veilo</span>
+    <span>Based on <a href="https://github.com/MHSanaei/3x-ui">3x-ui</a> · Licensed under <a href="https://github.com/veilonow/veilonow/blob/main/LICENSE">GPL-3.0</a></span>
+  </footer>
+</div>
+<script>
+  document.getElementById('y').textContent = new Date().getFullYear();
+  document.getElementById('copy').addEventListener('click', async function () {
+    var text = 'bash <(curl -Ls veilonow.io/install)';
+    try { await navigator.clipboard.writeText(text); this.textContent = 'Copied'; }
+    catch (e) { this.textContent = 'Select & copy'; }
+    var b = this; setTimeout(function () { b.textContent = 'Copy'; }, 1800);
+  });
+</script>
+</body>
+</html>

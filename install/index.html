@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Veilo panel installer - run on your server as root:
+#   bash <(curl -Ls veilonow.io/install)            install / update
+#   bash <(curl -Ls veilonow.io/install) v3.12.0    install a specific version
+REPO="veilonow/veilonow"
+args=("$@")
+if [ ${#args[@]} -eq 0 ]; then
+  # Latest official release; fall back to the dev build if none is published yet.
+  latest=$(curl -sLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest")
+  case "$latest" in */tag/v*) ;; *) args=(dev) ;; esac
+fi
+exec bash <(curl -Ls "https://raw.githubusercontent.com/$REPO/main/install.sh") "${args[@]}"
