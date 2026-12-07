@@ -26,6 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ->execute([$email, password_hash($pass, PASSWORD_DEFAULT), time()]);
             login_user((int) db()->lastInsertId());
             email_welcome($email);
+            track_event('signup');
             if ($wantTrial) {
                 redirect('/account.php?start_trial=1');
             }

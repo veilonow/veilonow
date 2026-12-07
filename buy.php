@@ -19,6 +19,7 @@ if (!rate_ok('buy', 20, 3600)) {
     redirect('/account.php');
 }
 
+track_event('checkout', $p['name']);
 db()->prepare("INSERT INTO orders(user_id, plan, amount, currency, status, created_at) VALUES (?,?,?,?, 'pending', ?)")
     ->execute([$user['id'], $planId, $p['price'], plan_currency(), time()]);
 $orderId = (int) db()->lastInsertId();

@@ -6,6 +6,8 @@ if (PHP_SAPI !== 'cli') {
 }
 require __DIR__ . '/bootstrap.php';
 try {
+    analytics_purge();
+    chat_purge();
     echo 'Reminders sent: ' . run_reminders() . PHP_EOL;
 } catch (Throwable $e) {
     @file_put_contents(DATA_DIR . '/reminders-last.txt', date('j M Y H:i') . ' — failed: ' . $e->getMessage());

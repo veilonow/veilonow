@@ -24,6 +24,7 @@ if ($claim->rowCount() !== 1) {
 try {
     $fields = apply_plan($user, trial_plan());
     email_plan_active(current_user(), trial_plan(), $fields);
+    track_event('trial_started');
     flash('Your free trial is active. Scan the QR code below in your VPN app.');
 } catch (Throwable $e) {
     db()->prepare('UPDATE users SET trial_used = 0 WHERE id = ?')->execute([$user['id']]);

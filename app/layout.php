@@ -31,7 +31,11 @@ function toggleTheme() {
   try { localStorage.setItem('theme', t); } catch (e) {}
 }
 </script>
-<link rel="stylesheet" href="/assets/app.css?v=9">
+<link rel="stylesheet" href="/assets/app.css?v=11">
+<script src="/assets/a.js?v=3" defer></script>
+<?php if (chat_enabled() && !preg_match('#^/(admin|setup)#', (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))): ?>
+<script src="/assets/chat.js?v=1" defer data-name="<?= e(chat_bot_name()) ?>" data-welcome="<?= e(trim((string) cfg('ai_welcome', '')) ?: 'Hi! 👋 Ask me anything about ' . cfg('site_name', 'Veilo') . ' — setup, locations, payment. You can also try it free.') ?>"></script>
+<?php endif; ?>
 </head>
 <body>
 <div class="wrap">
@@ -114,7 +118,7 @@ function plan_route_names(array $p): string
 
 function admin_nav(string $active): void
 {
-    $links = ['/admin.php' => 'Orders & accounts', '/admin-routes.php' => 'Routes', '/admin-packages.php' => 'Packages', '/setup.php' => 'Settings'];
+    $links = ['/admin.php' => 'Orders & accounts', '/admin-analytics.php' => 'Analytics', '/admin-chats.php' => 'Chats', '/admin-routes.php' => 'Routes', '/admin-packages.php' => 'Packages', '/setup.php' => 'Settings'];
     echo '<div class="admin-nav">';
     foreach ($links as $href => $label) {
         echo '<a class="btn small ' . ($href === $active ? '' : 'ghost') . '" href="' . e($href) . '">' . e($label) . '</a>';

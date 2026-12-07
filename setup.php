@@ -13,8 +13,9 @@ $cfg = config() + [
     'np_api_key' => '', 'np_ipn_secret' => '', 'np_sandbox' => false,
     'admin_email' => '', 'admin_pass_hash' => '', 'support_contact' => '', 'mail_from' => '',
     'smtp_host' => '', 'smtp_pass' => '',
+    'ai_enabled' => false, 'ai_key' => '', 'ai_base' => '', 'ai_models' => '', 'ai_bot_name' => '', 'ai_welcome' => '', 'ai_extra' => '', 'ai_daily_cap' => 800,
 ];
-$secretFields = ['panel_token', 'np_api_key', 'np_ipn_secret', 'smtp_pass'];
+$secretFields = ['panel_token', 'np_api_key', 'np_ipn_secret', 'smtp_pass', 'ai_key'];
 $errors = [];
 $inbounds = null;
 
@@ -35,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
     $new = $cfg;
-    foreach (['site_name', 'base_url', 'panel_url', 'inbound_ids', 'sub_base', 'flow', 'admin_email', 'support_contact', 'mail_from', 'smtp_host'] as $f) {
+    foreach (['site_name', 'base_url', 'panel_url', 'inbound_ids', 'sub_base', 'flow', 'admin_email', 'support_contact', 'mail_from', 'smtp_host', 'ai_base', 'ai_models', 'ai_bot_name', 'ai_welcome', 'ai_extra'] as $f) {
         $new[$f] = trim((string) ($_POST[$f] ?? ''));
     }
     foreach ($secretFields as $f) {
@@ -46,6 +47,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $new['limit_ip'] = max(0, (int) ($_POST['limit_ip'] ?? 0));
     $new['np_sandbox'] = !empty($_POST['np_sandbox']);
+    $new['ai_enabled'] = !empty($_POST['ai_enabled']);
+    $new['ai_daily_cap'] = max(0, (int) ($_POST['ai_daily_cap'] ?? 800));
     $pass = (string) ($_POST['admin_password'] ?? '');
     if ($pass !== '') {
         if (strlen($pass) < 10) {
@@ -140,6 +143,19 @@ if (!$firstRun) {
     <?php field('np_api_key', 'API key', '', 'password', $cfg['np_api_key'] ? 'Saved. Leave blank to keep it.' : 'NOWPayments dashboard → Settings → Payments → API keys.'); ?>
     <?php field('np_ipn_secret', 'IPN secret key', '', 'password', ($cfg['np_ipn_secret'] ? 'Saved. Leave blank to keep it. ' : '') . 'NOWPayments → Settings → Payments → Instant payment notifications. Callback URL: <b>' . e(site_url('/ipn.php')) . '</b>'); ?>
     <label class="check"><input type="checkbox" name="np_sandbox" value="1" <?= $cfg['np_sandbox'] ? 'checked' : '' ?>> Sandbox mode (test payments, no real money)</label>
+
+    <h3 id="ai" style="margin:26px 0 0">AI chat assistant</h3>
+    <label class="check"><input type="checkbox" name="ai_enabled" value="1" <?= $cfg['ai_enabled'] ? 'checked' : '' ?>> Show the chat assistant on the website</label>
+    <?php field('ai_key', 'AI API key', '', 'password', $cfg['ai_key'] ? 'Saved. Leave blank to keep it.' : 'Free: create an account at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> (no card needed) and paste the key here.'); ?>
+    <?php field('ai_bot_name', 'Assistant name', $cfg['ai_bot_name'], 'text', 'Shown at the top of the chat, e.g. "Veilo assistant".'); ?>
+    <?php field('ai_welcome', 'First message', $cfg['ai_welcome'], 'text', 'What the assistant says when the chat opens. Leave blank for the default.'); ?>
+    <label for="ai_extra">Extra things the assistant should know (optional)</label>
+    <textarea id="ai_extra" name="ai_extra" rows="3" placeholder="e.g. We reply to support emails within a few hours."><?= e($cfg['ai_extra']) ?></textarea>
+    <div class="hint">Packages, prices, locations and trial details are given to it automatically from your settings, so you don't need to type them here.</div>
+    <?php field('ai_daily_cap', 'Max visitor messages per day', (string) $cfg['ai_daily_cap'], 'text', 'After this many, the chat points visitors to the free trial and support instead. Protects the free quota.'); ?>
+    <?php field('ai_models', 'Models, tried in order (advanced)', $cfg['ai_models'], 'text', 'Leave blank for Groq\'s free models: openai/gpt-oss-120b, qwen/qwen3.8-27b, openai/gpt-oss-20b.'); ?>
+    <?php field('ai_base', 'API address (advanced)', $cfg['ai_base'], 'text', 'Leave blank for Groq. Any OpenAI-compatible API works.'); ?>
+    <?php $chatErr = last_chat_error(); if ($chatErr !== ''): ?><div class="flash err" style="margin-top:12px">Last AI error: <?= e($chatErr) ?></div><?php endif; ?>
 
     <h3 style="margin:26px 0 0">Admin login</h3>
     <?php field('admin_email', 'Admin email', $cfg['admin_email'], 'email'); ?>

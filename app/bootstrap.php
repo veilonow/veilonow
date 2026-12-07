@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 // Data (config + SQLite) lives outside the web root, next to public_html.
+date_default_timezone_set(getenv('VEILO_SHOP_TZ') ?: 'Europe/Madrid');
 define('APP_DIR', __DIR__);
 define('PUBLIC_DIR', dirname(__DIR__));
 define('DATA_DIR', getenv('VEILO_SHOP_DATA') ?: dirname(PUBLIC_DIR) . '/veilo-data');
@@ -15,6 +16,8 @@ require APP_DIR . '/provision.php';
 require APP_DIR . '/layout.php';
 require APP_DIR . '/mailer.php';
 require APP_DIR . '/reminders.php';
+require APP_DIR . '/analytics.php';
+require APP_DIR . '/chatbot.php';
 
 function config(): array
 {
@@ -133,6 +136,8 @@ function db(): PDO
         $pdo->exec("ALTER TABLE routes ADD COLUMN ip_type TEXT NOT NULL DEFAULT 'rotating'");
         $pdo->exec("UPDATE routes SET ip_type = 'sticky' WHERE username LIKE '%{session}%' OR lower(name) LIKE '%sticky%'");
     }
+    analytics_tables($pdo);
+    chat_tables($pdo);
     seed_packages($pdo);
     seed_routes($pdo);
     migrate_packages_v2($pdo);
