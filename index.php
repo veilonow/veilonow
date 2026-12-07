@@ -12,11 +12,11 @@ page_head(cfg('site_name', 'Veilo'));
     <?php if ($user): ?>
       <a class="btn" href="/account.php">Go to my account</a>
     <?php else: ?>
-      <a class="btn" href="/signup.php?trial=1">Start free trial</a>
+      <a class="btn" href="<?= $trial['enabled'] ? '/signup.php?trial=1' : '/signup.php' ?>"><?= $trial['enabled'] ? 'Start free trial' : 'Get started' ?></a>
     <?php endif; ?>
     <a class="btn ghost" href="#pricing">See plans</a>
   </div>
-  <p class="trust">Free trial: <?= e($trial['note']) ?> · No card needed · Instant activation</p>
+  <p class="trust"><?= $trial['enabled'] ? 'Free trial: ' . e($trial['note']) . ' · ' : '' ?>No card needed · Instant activation</p>
 </div>
 
 <section>
@@ -30,17 +30,38 @@ page_head(cfg('site_name', 'Veilo'));
   </div>
 </section>
 
+<?php $locs = route_rows(); if (count($locs) > 1): ?>
+<section id="locations">
+  <h2>Choose your exit location</h2>
+  <p class="sub">Switch between locations from your account at any time. No app changes needed.</p>
+  <div class="routes">
+    <?php foreach ($locs as $r): ?>
+      <div class="route">
+        <div class="route-head"><span class="route-badge"><?= e($r['badge'] ?: '🌐') ?></span><b><?= e($r['name']) ?></b>
+          <?php if (route_is_sticky($r)): ?><span class="pill">Sticky IP</span><?php elseif ($r['kind'] === 'socks'): ?><span class="pill">Rotating IP</span><?php endif; ?></div>
+        <p><?= e($r['description']) ?></p>
+      </div>
+    <?php endforeach; ?>
+  </div>
+</section>
+<?php endif; ?>
+
 <section id="pricing">
   <h2>Simple pricing</h2>
   <p class="sub">Unlimited plans for everyday use, or data packs if you only need it now and then.</p>
+  <?php $grp = array_filter(plans(), static fn ($p) => $p['type'] === 'time'); if ($grp): ?>
   <div class="group-title">Unlimited data</div>
   <div class="plans">
-    <?php foreach (plans() as $id => $p) { if ($p['type'] === 'time') plan_card($id, $p, (bool) $user); } ?>
+    <?php foreach ($grp as $id => $p) { plan_card($id, $p, (bool) $user); } ?>
   </div>
+  <?php endif; ?>
+  <?php $grp = array_filter(plans(), static fn ($p) => $p['type'] === 'data'); if ($grp): ?>
   <div class="group-title">Data packs</div>
   <div class="plans">
-    <?php foreach (plans() as $id => $p) { if ($p['type'] === 'data') plan_card($id, $p, (bool) $user); } ?>
+    <?php foreach ($grp as $id => $p) { plan_card($id, $p, (bool) $user); } ?>
   </div>
+  <?php endif; ?>
+  <?php if ($trial['enabled']): ?>
   <div class="trial-box">
     <div><b>Try it free.</b> <?= e($trial['note']) ?>, once per new account.</div>
     <?php if ($user): ?>
@@ -49,6 +70,7 @@ page_head(cfg('site_name', 'Veilo'));
       <a class="btn small" href="/signup.php?trial=1">Start free trial</a>
     <?php endif; ?>
   </div>
+  <?php endif; ?>
 </section>
 
 <section id="faq">

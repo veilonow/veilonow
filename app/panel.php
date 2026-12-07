@@ -20,7 +20,7 @@ final class Panel
     }
 
     /** @return mixed the "obj" field of a successful response */
-    public function call(string $method, string $path, ?array $body = null)
+    public function call(string $method, string $path, ?array $body = null, bool $form = false)
     {
         $ch = curl_init($this->baseUrl . $path);
         $headers = ['Authorization: Bearer ' . $this->token, 'Accept: application/json'];
@@ -30,7 +30,10 @@ final class Panel
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT => 30,
         ];
-        if ($body !== null) {
+        if ($body !== null && $form) {
+            $opts[CURLOPT_POSTFIELDS] = http_build_query($body);
+            $headers[] = 'Content-Type: application/x-www-form-urlencoded';
+        } elseif ($body !== null) {
             $opts[CURLOPT_POSTFIELDS] = json_encode($body, JSON_UNESCAPED_SLASHES);
             $headers[] = 'Content-Type: application/json';
         }
@@ -51,6 +54,32 @@ final class Panel
             throw new RuntimeException('Panel error: ' . ($json['msg'] ?? "HTTP $code"));
         }
         return $json['obj'] ?? null;
+    }
+
+    /** @return array{xraySetting: string, outboundTestUrl: string} */
+    public function xrayTemplate(): array
+    {
+        $obj = (array) $this->call('POST', '/panel/api/xray/', []);
+        $setting = $obj['xraySetting'] ?? '';
+        return [
+            'xraySetting' => is_string($setting) ? $setting : json_encode($setting),
+            'outboundTestUrl' => (string) ($obj['outboundTestUrl'] ?? ''),
+        ];
+    }
+
+    public function saveXrayTemplate(string $json, string $testUrl): void
+    {
+        $fields = ['xraySetting' => $json];
+        if ($testUrl !== '') {
+            $fields['outboundTestUrl'] = $testUrl;
+        }
+        $this->call('POST', '/panel/api/xray/update', $fields, true);
+    }
+
+    /** Probes an outbound through the panel; returns the panel's result object. */
+    public function testOutbound(array $outbound)
+    {
+        return $this->call('POST', '/panel/api/xray/testOutbound', ['outbound' => json_encode($outbound, JSON_UNESCAPED_SLASHES)], true);
     }
 
     public function inbounds(): array

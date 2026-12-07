@@ -1,0 +1,168 @@
+<?php
+require __DIR__ . '/app/bootstrap.php';
+require_admin();
+
+$editId = (int) ($_GET['edit'] ?? 0);
+$testResult = null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_csrf();
+    $action = (string) ($_POST['action'] ?? '');
+    $id = (int) ($_POST['id'] ?? 0);
+
+    if ($action === 'save') {
+        $kind = ($_POST['kind'] ?? '') === 'direct' ? 'direct' : 'socks';
+        $f = [
+            'name' => trim((string) ($_POST['name'] ?? '')),
+            'description' => trim((string) ($_POST['description'] ?? '')),
+            'badge' => trim((string) ($_POST['badge'] ?? '')),
+            'kind' => $kind,
+            'host' => trim((string) ($_POST['host'] ?? '')),
+            'port' => (int) ($_POST['port'] ?? 0),
+            'username' => trim((string) ($_POST['username'] ?? '')),
+            'enabled' => empty($_POST['enabled']) ? 0 : 1,
+            'is_default' => empty($_POST['is_default']) ? 0 : 1,
+            'sort' => (int) ($_POST['sort'] ?? 0),
+        ];
+        $pass = (string) ($_POST['password'] ?? '');
+        $err = '';
+        if ($f['name'] === '') {
+            $err = 'Give the route a name.';
+        } elseif ($kind === 'socks' && ($f['host'] === '' || $f['port'] < 1 || $f['port'] > 65535)) {
+            $err = 'A SOCKS route needs a host and a port between 1 and 65535.';
+        }
+        if ($err) {
+            flash($err, 'err');
+            redirect('/admin-routes.php' . ($id ? '?edit=' . $id : '?new=1'));
+        }
+        if ($f['is_default']) {
+            db()->exec('UPDATE routes SET is_default = 0');
+        }
+        if ($id) {
+            $sets = implode(', ', array_map(static fn ($k) => "$k = :$k", array_keys($f)));
+            $params = $f + ['id' => $id];
+            if ($pass !== '') {
+                $sets .= ', password = :password';
+                $params['password'] = $pass;
+            }
+            db()->prepare("UPDATE routes SET $sets WHERE id = :id")->execute($params);
+        } else {
+            $f['password'] = $pass;
+            $cols = implode(', ', array_keys($f));
+            $vals = implode(', ', array_map(static fn ($k) => ":$k", array_keys($f)));
+            db()->prepare("INSERT INTO routes($cols) VALUES ($vals)")->execute($f);
+            $id = (int) db()->lastInsertId();
+        }
+        $synced = try_sync_routing();
+        flash('Route saved.' . ($synced ? ' The panel was updated.' : ' Saved here, but the panel could not be updated right now; it will catch up on the next change.'), $synced ? 'ok' : 'err');
+        redirect('/admin-routes.php');
+    }
+
+    if ($action === 'delete' && $id) {
+        $used = db()->prepare('SELECT COUNT(*) FROM users WHERE route_id = ?');
+        $used->execute([$id]);
+        db()->prepare('DELETE FROM routes WHERE id = ?')->execute([$id]);
+        db()->prepare('UPDATE users SET route_id = NULL WHERE route_id = ?')->execute([$id]);
+        $synced = try_sync_routing();
+        flash('Route deleted' . ((int) $used->fetchColumn() ? '; its customers moved to the default route.' : '.') . ($synced ? '' : ' The panel could not be updated right now.'), $synced ? 'ok' : 'err');
+        redirect('/admin-routes.php');
+    }
+
+    if ($action === 'test' && $id) {
+        $r = route_rows(false)[$id] ?? null;
+        try {
+            if (!$r || $r['kind'] !== 'socks') {
+                throw new RuntimeException('Only SOCKS routes can be tested.');
+            }
+            $res = Panel::fromConfig()->testOutbound(route_outbound($r, 'shop-test', 0));
+            $testResult = [$id, true, is_array($res) ? $res : ['result' => $res]];
+        } catch (Throwable $e) {
+            $testResult = [$id, false, ['error' => $e->getMessage()]];
+        }
+    }
+}
+
+$routes = route_rows(false);
+$counts = [];
+foreach (db()->query('SELECT route_id, COUNT(*) c FROM users WHERE client_email IS NOT NULL GROUP BY route_id') as $c) {
+    $counts[(int) $c['route_id']] = (int) $c['c'];
+}
+$editing = $editId ? ($routes[$editId] ?? null) : null;
+$showForm = $editing || isset($_GET['new']);
+$r = $editing ?? ['name' => '', 'description' => '', 'badge' => '', 'kind' => 'socks', 'host' => '', 'port' => '', 'username' => '', 'password' => '', 'enabled' => 1, 'is_default' => 0, 'sort' => count($routes) * 10];
+
+page_head('Routes');
+?>
+<h1 style="font-size:32px; margin:10px 0">Routes</h1>
+<?php admin_nav('/admin-routes.php'); ?>
+
+<?php if ($testResult): [$tid, $tok, $tdata] = $testResult; ?>
+  <div class="flash <?= $tok ? 'ok' : 'err' ?>">Test of “<?= e($routes[$tid]['name'] ?? '') ?>”:
+    <?php foreach ($tdata as $k => $v): ?><div><b><?= e((string) $k) ?>:</b> <?= e(is_scalar($v) ? (string) $v : json_encode($v)) ?></div><?php endforeach; ?>
+  </div>
+<?php endif; ?>
+
+<?php if ($showForm): ?>
+<div class="card" style="max-width:760px">
+  <h2 style="text-align:left"><?= $editing ? 'Edit route' : 'Add a route' ?></h2>
+  <form class="form" method="post">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="save">
+    <input type="hidden" name="id" value="<?= (int) ($editId ?: 0) ?>">
+    <div class="row">
+      <div><label>Name (customers see this)</label><input type="text" name="name" value="<?= e($r['name']) ?>" required placeholder="USA · Mobile"></div>
+      <div><label>Badge (emoji or short text)</label><input type="text" name="badge" value="<?= e($r['badge']) ?>" placeholder="🇺🇸"></div>
+    </div>
+    <label>Description (customers see this)</label>
+    <input type="text" name="description" value="<?= e($r['description']) ?>" placeholder="US mobile carrier IPs, new IP every connection">
+    <label>Type</label>
+    <select name="kind">
+      <option value="socks" <?= $r['kind'] === 'socks' ? 'selected' : '' ?>>SOCKS5 proxy</option>
+      <option value="direct" <?= $r['kind'] === 'direct' ? 'selected' : '' ?>>Direct (the VPN server's own IP)</option>
+    </select>
+    <div class="row">
+      <div><label>SOCKS host</label><input type="text" name="host" value="<?= e($r['host']) ?>" placeholder="gate.provider.com"></div>
+      <div><label>Port</label><input type="text" name="port" value="<?= e((string) $r['port']) ?>" placeholder="7000"></div>
+    </div>
+    <div class="row">
+      <div><label>Username</label><input type="text" name="username" value="<?= e($r['username']) ?>" placeholder="user-country-us-session-{session}"></div>
+      <div><label>Password</label><input type="password" name="password" value="" placeholder="<?= $editing && $r['password'] !== '' ? 'Saved — leave blank to keep' : '' ?>"></div>
+    </div>
+    <div class="hint">Rotating IP: use the provider's normal username. Sticky IP per customer: put <b>{session}</b> where the provider expects a session ID, and each customer gets their own session (e.g. <code>user-country-us-session-{session}</code>).</div>
+    <div class="row">
+      <div><label>Order (lower shows first)</label><input type="text" name="sort" value="<?= e((string) $r['sort']) ?>"></div>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" name="enabled" value="1" <?= $r['enabled'] ? 'checked' : '' ?>> Enabled</label>
+      <label><input type="checkbox" name="is_default" value="1" <?= $r['is_default'] ? 'checked' : '' ?>> Default for new customers</label>
+    </div>
+    <button class="btn" type="submit">Save route</button>
+  </form>
+  <p class="center"><a href="/admin-routes.php">Cancel</a></p>
+</div>
+<?php else: ?>
+  <p><a class="btn" href="/admin-routes.php?new=1">+ Add a route</a></p>
+<?php endif; ?>
+
+<div class="card" style="overflow-x:auto; margin-top:16px">
+  <table>
+    <tr><th>Route</th><th>Type</th><th>Proxy</th><th>Customers</th><th>Status</th><th></th></tr>
+    <?php foreach ($routes as $id => $rt): ?>
+      <tr>
+        <td><?= e(trim($rt['badge'] . ' ' . $rt['name'])) ?><div class="muted" style="font-size:12px"><?= e($rt['description']) ?></div></td>
+        <td><?= $rt['kind'] === 'direct' ? 'Direct' : (route_is_sticky($rt) ? 'SOCKS · sticky' : 'SOCKS · rotating') ?></td>
+        <td><?= $rt['kind'] === 'socks' ? e($rt['host'] . ':' . $rt['port']) : '—' ?></td>
+        <td><?= $counts[$id] ?? 0 ?></td>
+        <td><?= $rt['enabled'] ? 'Enabled' : '<span class="muted">Disabled</span>' ?><?= $rt['is_default'] ? ' · <b>Default</b>' : '' ?></td>
+        <td class="actions">
+          <a class="btn small ghost" href="/admin-routes.php?edit=<?= (int) $id ?>">Edit</a>
+          <?php if ($rt['kind'] === 'socks'): ?>
+            <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="test"><input type="hidden" name="id" value="<?= (int) $id ?>"><button class="btn small ghost" type="submit">Test</button></form>
+          <?php endif; ?>
+          <form method="post" onsubmit="return confirm('Delete this route? Its customers move to the default route.')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int) $id ?>"><button class="btn small ghost" type="submit">Delete</button></form>
+        </td>
+      </tr>
+    <?php endforeach; ?>
+  </table>
+</div>
+<?php page_foot();

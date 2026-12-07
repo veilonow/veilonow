@@ -6,7 +6,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 require_csrf();
 $user = require_user();
 
-if ($user['trial_used'] || !empty($user['client_email'])) {
+if (!trial_plan()['enabled'] || $user['trial_used'] || !empty($user['client_email'])) {
     flash('The free trial is only for new accounts. Pick a plan to continue.', 'err');
     redirect('/account.php');
 }

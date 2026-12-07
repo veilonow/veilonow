@@ -8,6 +8,7 @@ define('DATA_DIR', getenv('VEILO_SHOP_DATA') ?: dirname(PUBLIC_DIR) . '/veilo-da
 define('CONFIG_FILE', DATA_DIR . '/config.php');
 
 require APP_DIR . '/plans.php';
+require APP_DIR . '/routes.php';
 require APP_DIR . '/panel.php';
 require APP_DIR . '/nowpayments.php';
 require APP_DIR . '/provision.php';
@@ -88,6 +89,42 @@ function db(): PDO
         provisioned_at INTEGER,
         error TEXT
     )');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS packages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        days INTEGER NOT NULL,
+        gb REAL NOT NULL DEFAULT 0,
+        price REAL NOT NULL,
+        note TEXT NOT NULL DEFAULT \'\',
+        popular INTEGER NOT NULL DEFAULT 0,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        sort INTEGER NOT NULL DEFAULT 0,
+        routes TEXT NOT NULL DEFAULT \'\'
+    )');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS routes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT \'\',
+        badge TEXT NOT NULL DEFAULT \'\',
+        kind TEXT NOT NULL DEFAULT \'socks\',
+        host TEXT NOT NULL DEFAULT \'\',
+        port INTEGER NOT NULL DEFAULT 0,
+        username TEXT NOT NULL DEFAULT \'\',
+        password TEXT NOT NULL DEFAULT \'\',
+        enabled INTEGER NOT NULL DEFAULT 1,
+        is_default INTEGER NOT NULL DEFAULT 0,
+        sort INTEGER NOT NULL DEFAULT 0
+    )');
+    $cols = array_column($pdo->query('PRAGMA table_info(users)')->fetchAll(), 'name');
+    if (!in_array('route_id', $cols, true)) {
+        $pdo->exec('ALTER TABLE users ADD COLUMN route_id INTEGER');
+    }
+    if (!in_array('allowed_routes', $cols, true)) {
+        $pdo->exec("ALTER TABLE users ADD COLUMN allowed_routes TEXT NOT NULL DEFAULT ''");
+    }
+    seed_packages($pdo);
+    seed_routes($pdo);
     $pdo->exec('CREATE TABLE IF NOT EXISTS hits (kind TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)');
     $pdo->exec('CREATE INDEX IF NOT EXISTS hits_idx ON hits(kind, ip, at)');
     return $pdo;

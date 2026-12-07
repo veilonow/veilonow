@@ -1,33 +1,95 @@
 <?php
 declare(strict_types=1);
 
-// Edit prices and plans here. type "time" = unlimited data for N days;
-// type "data" = a data allowance valid for N days. Prices are in EUR.
+// Packages live in the database and are edited at /admin-packages.php.
+// gb = 0 means unlimited data (days stack on renewal); gb > 0 is a data allowance for N days.
 const GB = 1073741824;
 
+function package_row_to_plan(array $r): array
+{
+    $gb = (float) $r['gb'];
+    return [
+        'id' => (int) $r['id'],
+        'code' => $r['code'],
+        'type' => $gb > 0 ? 'data' : 'time',
+        'name' => $r['name'],
+        'days' => (int) $r['days'],
+        'gb' => $gb,
+        'bytes' => (int) round($gb * GB),
+        'price' => (float) $r['price'],
+        'note' => (string) $r['note'],
+        'popular' => (bool) $r['popular'],
+        'enabled' => (bool) $r['enabled'],
+        'routes' => csv_ids((string) $r['routes']),
+    ];
+}
+
+/** Enabled packages for sale, keyed by code, in display order. */
 function plans(): array
 {
-    return [
-        'm1'   => ['type' => 'time', 'name' => '1 Month',   'days' => 30,  'bytes' => 0,         'price' => 4.99,  'note' => 'Unlimited data'],
-        'm3'   => ['type' => 'time', 'name' => '3 Months',  'days' => 90,  'bytes' => 0,         'price' => 12.99, 'note' => 'Unlimited data · save 13%', 'popular' => true],
-        'y1'   => ['type' => 'time', 'name' => '1 Year',    'days' => 365, 'bytes' => 0,         'price' => 39.99, 'note' => 'Unlimited data · save 33%'],
-        'd50'  => ['type' => 'data', 'name' => '50 GB',     'days' => 30,  'bytes' => 50 * GB,   'price' => 3.99,  'note' => 'Valid 30 days'],
-        'd200' => ['type' => 'data', 'name' => '200 GB',    'days' => 30,  'bytes' => 200 * GB,  'price' => 7.99,  'note' => 'Valid 30 days'],
-        'd1t'  => ['type' => 'data', 'name' => '1 TB',      'days' => 30,  'bytes' => 1024 * GB, 'price' => 14.99, 'note' => 'Valid 30 days'],
-    ];
+    $out = [];
+    foreach (db()->query('SELECT * FROM packages WHERE enabled = 1 ORDER BY sort, id') as $r) {
+        $out[$r['code']] = package_row_to_plan($r);
+    }
+    return $out;
+}
+
+/** Any package by code, including disabled ones (old orders refer to them). */
+function plan(string $code): ?array
+{
+    if ($code === '') {
+        return null;
+    }
+    $q = db()->prepare('SELECT * FROM packages WHERE code = ?');
+    $q->execute([$code]);
+    $r = $q->fetch();
+    return $r ? package_row_to_plan($r) : null;
+}
+
+function plan_for_sale(string $code): ?array
+{
+    $p = plan($code);
+    return $p && $p['enabled'] ? $p : null;
 }
 
 function trial_plan(): array
 {
-    return ['type' => 'trial', 'name' => 'Free trial', 'days' => 1, 'bytes' => 1 * GB, 'price' => 0.0, 'note' => '1 day · 1 GB'];
-}
-
-function plan(string $id): ?array
-{
-    return plans()[$id] ?? null;
+    $days = max(1, (int) cfg('trial_days', 1));
+    $gb = max(0.1, (float) cfg('trial_gb', 1));
+    return [
+        'type' => 'trial', 'code' => 'trial', 'name' => 'Free trial', 'days' => $days, 'gb' => $gb,
+        'bytes' => (int) round($gb * GB), 'price' => 0.0,
+        'note' => $days . ' day' . ($days > 1 ? 's' : '') . ' · ' . rtrim(rtrim(number_format($gb, 1), '0'), '.') . ' GB',
+        'routes' => csv_ids((string) cfg('trial_routes', '')),
+        'enabled' => (bool) cfg('trial_enabled', true),
+    ];
 }
 
 function plan_currency(): string
 {
     return 'EUR';
+}
+
+function csv_ids(string $csv): array
+{
+    return array_values(array_unique(array_filter(array_map('intval', preg_split('/[\s,]+/', $csv)))));
+}
+
+function seed_packages(PDO $pdo): void
+{
+    if ((int) $pdo->query('SELECT COUNT(*) FROM packages')->fetchColumn() > 0) {
+        return;
+    }
+    $seed = [
+        ['m1', '1 Month', 30, 0, 4.99, 'Unlimited data', 0],
+        ['m3', '3 Months', 90, 0, 12.99, 'Unlimited data · save 13%', 1],
+        ['y1', '1 Year', 365, 0, 39.99, 'Unlimited data · save 33%', 0],
+        ['d50', '50 GB', 30, 50, 3.99, 'Valid 30 days', 0],
+        ['d200', '200 GB', 30, 200, 7.99, 'Valid 30 days', 0],
+        ['d1t', '1 TB', 30, 1024, 14.99, 'Valid 30 days', 0],
+    ];
+    $ins = $pdo->prepare('INSERT INTO packages(code, name, days, gb, price, note, popular, enabled, sort, routes) VALUES (?,?,?,?,?,?,?,1,?, \'\')');
+    foreach ($seed as $i => $s) {
+        $ins->execute([$s[0], $s[1], $s[2], $s[3], $s[4], $s[5], $s[6], $i * 10]);
+    }
 }

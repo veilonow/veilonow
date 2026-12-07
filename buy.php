@@ -5,7 +5,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 require_csrf();
 $planId = (string) ($_POST['plan'] ?? '');
-$p = plan($planId);
+$p = plan_for_sale($planId);
 if (!$p) {
     flash('Please pick a plan.', 'err');
     redirect('/#pricing');

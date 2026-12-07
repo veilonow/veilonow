@@ -1,0 +1,150 @@
+<?php
+declare(strict_types=1);
+
+// Exit routes: "direct" leaves through the VPN server's own IP; "socks" leaves through a SOCKS5 proxy.
+// A socks username containing {session} gives every customer their own sticky session (own IP).
+
+const ROUTE_TAG_PREFIX = 'shop-';
+
+function seed_routes(PDO $pdo): void
+{
+    if ((int) $pdo->query('SELECT COUNT(*) FROM routes')->fetchColumn() > 0) {
+        return;
+    }
+    $pdo->prepare("INSERT INTO routes(name, description, badge, kind, enabled, is_default, sort) VALUES (?,?,?, 'direct', 1, 1, 0)")
+        ->execute(['Standard', 'Fast connection through our main server.', '⚡']);
+}
+
+function route_rows(bool $enabledOnly = true): array
+{
+    $sql = 'SELECT * FROM routes' . ($enabledOnly ? ' WHERE enabled = 1' : '') . ' ORDER BY sort, id';
+    $rows = [];
+    foreach (db()->query($sql) as $r) {
+        $rows[(int) $r['id']] = $r;
+    }
+    return $rows;
+}
+
+function route_is_sticky(array $r): bool
+{
+    return $r['kind'] === 'socks' && str_contains((string) $r['username'], '{session}');
+}
+
+function default_route_id(array $allowed): ?int
+{
+    $routes = route_rows();
+    foreach ($routes as $id => $r) {
+        if ($r['is_default'] && in_array($id, $allowed, true)) {
+            return $id;
+        }
+    }
+    return $allowed ? $allowed[0] : null;
+}
+
+/** Route IDs the user's current package allows, in display order. Empty CSV means every enabled route. */
+function allowed_route_ids(array $user): array
+{
+    $enabled = array_keys(route_rows());
+    $limit = csv_ids((string) ($user['allowed_routes'] ?? ''));
+    return $limit ? array_values(array_intersect($enabled, $limit)) : $enabled;
+}
+
+function user_route_id(array $user): ?int
+{
+    $allowed = allowed_route_ids($user);
+    $chosen = (int) ($user['route_id'] ?? 0);
+    return in_array($chosen, $allowed, true) ? $chosen : default_route_id($allowed);
+}
+
+function route_outbound(array $r, string $tag, ?int $userId): array
+{
+    $server = ['address' => (string) $r['host'], 'port' => (int) $r['port']];
+    if ((string) $r['username'] !== '') {
+        $user = str_replace('{session}', 'vn' . ($userId ?? 0), (string) $r['username']);
+        $server['users'] = [['user' => $user, 'pass' => (string) $r['password']]];
+    }
+    return ['tag' => $tag, 'protocol' => 'socks', 'settings' => ['servers' => [$server]]];
+}
+
+/** Desired shop-owned outbounds and routing rules for every customer with a panel user. */
+function desired_routing(): array
+{
+    $routes = route_rows();
+    $outbounds = [];
+    $groups = [];
+    $rules = [];
+    foreach ($routes as $id => $r) {
+        if ($r['kind'] === 'socks' && !route_is_sticky($r)) {
+            $outbounds[] = route_outbound($r, ROUTE_TAG_PREFIX . 'r' . $id, null);
+        }
+    }
+    $users = db()->query('SELECT * FROM users WHERE client_email IS NOT NULL ORDER BY id')->fetchAll();
+    foreach ($users as $u) {
+        $rid = user_route_id($u);
+        if ($rid === null || !isset($routes[$rid]) || $routes[$rid]['kind'] !== 'socks') {
+            continue;
+        }
+        if (route_is_sticky($routes[$rid])) {
+            $tag = ROUTE_TAG_PREFIX . 'r' . $rid . '-u' . $u['id'];
+            $outbounds[] = route_outbound($routes[$rid], $tag, (int) $u['id']);
+            $rules[] = ['type' => 'field', 'ruleTag' => $tag, 'user' => [$u['client_email']], 'outboundTag' => $tag];
+        } else {
+            $groups[$rid][] = $u['client_email'];
+        }
+    }
+    foreach ($groups as $rid => $emails) {
+        $tag = ROUTE_TAG_PREFIX . 'r' . $rid;
+        $rules[] = ['type' => 'field', 'ruleTag' => $tag, 'user' => $emails, 'outboundTag' => $tag];
+    }
+    return [$outbounds, $rules];
+}
+
+/** Rewrites the shop-owned parts of the panel's Xray config; the panel applies it live. */
+function sync_routing(?Panel $panel = null): void
+{
+    $panel ??= Panel::fromConfig();
+    $lock = fopen(DATA_DIR . '/routing.lock', 'c');
+    flock($lock, LOCK_EX);
+    try {
+        $state = $panel->xrayTemplate();
+        $cfg = json_decode((string) ($state['xraySetting'] ?? ''), true);
+        if (!is_array($cfg)) {
+            throw new RuntimeException('Could not read the Xray config from the panel.');
+        }
+        $before = json_encode($cfg);
+        $isOurs = static fn ($tag) => str_starts_with((string) $tag, ROUTE_TAG_PREFIX);
+
+        [$outbounds, $rules] = desired_routing();
+        $cfg['outbounds'] = array_merge(
+            array_values(array_filter($cfg['outbounds'] ?? [], static fn ($o) => !$isOurs($o['tag'] ?? ''))),
+            $outbounds
+        );
+        $cfg['routing'] = $cfg['routing'] ?? [];
+        $cfg['routing']['rules'] = array_merge(
+            array_values(array_filter($cfg['routing']['rules'] ?? [], static fn ($r) => !$isOurs($r['ruleTag'] ?? ''))),
+            $rules
+        );
+        if (json_encode($cfg) === $before) {
+            return;
+        }
+        $panel->saveXrayTemplate(
+            json_encode($cfg, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
+            (string) ($state['outboundTestUrl'] ?? '')
+        );
+    } finally {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+}
+
+/** Sync without failing the caller; problems are logged for the admin. */
+function try_sync_routing(): bool
+{
+    try {
+        sync_routing();
+        return true;
+    } catch (Throwable $e) {
+        error_log('Veilo shop: routing sync failed: ' . $e->getMessage());
+        return false;
+    }
+}

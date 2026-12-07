@@ -15,7 +15,7 @@ function page_head(string $title, string $description = ''): void
 <meta name="description" content="<?= e($desc) ?>">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/app.css?v=3">
+<link rel="stylesheet" href="/assets/app.css?v=4">
 </head>
 <body>
 <div class="wrap">
@@ -65,6 +65,7 @@ function plan_card(string $id, array $p, bool $loggedIn): void
       <h3><?= e($p['name']) ?></h3>
       <div class="price"><?= e(money((float) $p['price'], plan_currency())) ?></div>
       <p class="note"><?= e($p['note']) ?></p>
+      <?php $rn = plan_route_names($p); if ($rn !== ''): ?><p class="routes-note"><?= e($rn) ?></p><?php endif; ?>
       <form method="post" action="/buy.php">
         <?= csrf_field() ?>
         <input type="hidden" name="plan" value="<?= e($id) ?>">
@@ -72,4 +73,36 @@ function plan_card(string $id, array $p, bool $loggedIn): void
       </form>
     </div>
 <?php
+}
+
+/** Short "which locations" line for a package card; empty when there is only one route anyway. */
+function plan_route_names(array $p): string
+{
+    $routes = route_rows();
+    if (count($routes) < 2) {
+        return '';
+    }
+    $ids = $p['routes'] ?: array_keys($routes);
+    $names = [];
+    foreach ($ids as $id) {
+        if (isset($routes[$id])) {
+            $names[] = trim(($routes[$id]['badge'] ? $routes[$id]['badge'] . ' ' : '') . $routes[$id]['name']);
+        }
+    }
+    if (!$p['routes'] || count($names) === count($routes)) {
+        return 'All locations';
+    }
+    return implode(' · ', $names);
+}
+
+function admin_nav(string $active): void
+{
+    $links = ['/admin.php' => 'Orders & accounts', '/admin-routes.php' => 'Routes', '/admin-packages.php' => 'Packages', '/setup.php' => 'Settings'];
+    echo '<div class="admin-nav">';
+    foreach ($links as $href => $label) {
+        echo '<a class="btn small ' . ($href === $active ? '' : 'ghost') . '" href="' . e($href) . '">' . e($label) . '</a>';
+    }
+    echo '<form method="post" action="/admin.php" style="margin:0">' . csrf_field()
+        . '<input type="hidden" name="action" value="logout"><button class="btn small ghost" type="submit">Log out</button></form>';
+    echo '</div>';
 }

@@ -24,9 +24,9 @@ $orders = db()->prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC
 $orders->execute([$user['id']]);
 $orders = $orders->fetchAll();
 
-$buy = plan((string) ($_GET['buy'] ?? '')) ? (string) $_GET['buy'] : '';
+$buy = plan_for_sale((string) ($_GET['buy'] ?? '')) ? (string) $_GET['buy'] : '';
 $paidId = (int) ($_GET['paid'] ?? 0);
-$canTrial = !$user['trial_used'] && empty($user['client_email']);
+$canTrial = trial_plan()['enabled'] && !$user['trial_used'] && empty($user['client_email']);
 
 page_head('My account');
 ?>
@@ -111,17 +111,53 @@ page_head('My account');
   </div>
 </div>
 
+<?php if ($user['client_email']):
+    $allRoutes = route_rows();
+    $allowed = allowed_route_ids($user);
+    $current = user_route_id($user);
+?>
+<section id="route" style="padding-top:40px">
+  <h2>Exit location</h2>
+  <p class="sub">Choose where your traffic leaves the internet. You can switch any time; it applies instantly, with no need to change anything in your app.</p>
+  <div class="routes">
+    <?php foreach ($allRoutes as $rid => $r): $ok = in_array($rid, $allowed, true); $on = $rid === $current; ?>
+      <form method="post" action="/route.php" class="route<?= $on ? ' on' : '' ?><?= $ok ? '' : ' locked' ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="route" value="<?= (int) $rid ?>">
+        <div class="route-head">
+          <span class="route-badge"><?= e($r['badge'] ?: '🌐') ?></span>
+          <b><?= e($r['name']) ?></b>
+          <?php if (route_is_sticky($r)): ?><span class="pill">Sticky IP</span><?php elseif ($r['kind'] === 'socks'): ?><span class="pill">Rotating IP</span><?php endif; ?>
+        </div>
+        <p><?= e($r['description']) ?></p>
+        <?php if ($on): ?>
+          <span class="status active">● In use</span>
+        <?php elseif ($ok): ?>
+          <button class="btn small ghost" type="submit">Use this route</button>
+        <?php else: ?>
+          <span class="muted" style="font-size:13px">Not in your plan · <a href="#plans">upgrade</a></span>
+        <?php endif; ?>
+      </form>
+    <?php endforeach; ?>
+  </div>
+</section>
+<?php endif; ?>
+
 <section id="plans" style="padding-top:40px">
   <h2><?= $user['client_email'] ? 'Renew or upgrade' : 'Choose a plan' ?></h2>
   <p class="sub">Unlimited plans add their days to the time you have left. Data packs start a fresh 30-day allowance.</p>
+  <?php $grp = array_filter(plans(), static fn ($p) => $p['type'] === 'time'); if ($grp): ?>
   <div class="group-title">Unlimited data</div>
   <div class="plans">
-    <?php foreach (plans() as $id => $p) { if ($p['type'] === 'time') plan_card($id, $p, true); } ?>
+    <?php foreach ($grp as $id => $p) { plan_card($id, $p, true); } ?>
   </div>
+  <?php endif; ?>
+  <?php $grp = array_filter(plans(), static fn ($p) => $p['type'] === 'data'); if ($grp): ?>
   <div class="group-title">Data packs</div>
   <div class="plans">
-    <?php foreach (plans() as $id => $p) { if ($p['type'] === 'data') plan_card($id, $p, true); } ?>
+    <?php foreach ($grp as $id => $p) { plan_card($id, $p, true); } ?>
   </div>
+  <?php endif; ?>
 </section>
 
 <?php if ($orders): ?>

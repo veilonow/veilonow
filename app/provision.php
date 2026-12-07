@@ -47,6 +47,7 @@ function apply_plan(array $user, array $plan, ?Panel $panel = null): void
         $panel->addClient($client, inbound_ids());
         db()->prepare('UPDATE users SET client_email = ?, sub_id = ?, plan_kind = ? WHERE id = ?')
             ->execute([$clientEmail, $subId, $plan['type'], $user['id']]);
+        set_plan_routes((int) $user['id'], $plan);
         return;
     }
 
@@ -66,6 +67,19 @@ function apply_plan(array $user, array $plan, ?Panel $panel = null): void
     $panel->updateClient((string) $user['client_email'], $fields);
     $panel->resetTraffic((string) $user['client_email']);
     db()->prepare('UPDATE users SET plan_kind = ? WHERE id = ?')->execute([$plan['type'], $user['id']]);
+    set_plan_routes((int) $user['id'], $plan);
+}
+
+/** Stores which routes the new package allows, keeps the customer's pick when still allowed, then syncs the panel. */
+function set_plan_routes(int $userId, array $plan): void
+{
+    db()->prepare('UPDATE users SET allowed_routes = ? WHERE id = ?')
+        ->execute([implode(',', $plan['routes'] ?? []), $userId]);
+    $q = db()->prepare('SELECT * FROM users WHERE id = ?');
+    $q->execute([$userId]);
+    $user = $q->fetch();
+    db()->prepare('UPDATE users SET route_id = ? WHERE id = ?')->execute([user_route_id($user), $userId]);
+    try_sync_routing();
 }
 
 /** Provisions a paid order exactly once; safe to call repeatedly. */

@@ -61,13 +61,8 @@ $users = db()->query('SELECT * FROM users ORDER BY id DESC LIMIT 50')->fetchAll(
 
 page_head('Admin');
 ?>
-<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px">
-  <h1 style="font-size:32px; margin:10px 0">Admin</h1>
-  <div style="display:flex; gap:8px">
-    <a class="btn small ghost" href="/setup.php">Settings</a>
-    <form method="post" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="logout"><button class="btn small ghost" type="submit">Log out</button></form>
-  </div>
-</div>
+<h1 style="font-size:32px; margin:10px 0">Admin</h1>
+<?php admin_nav('/admin.php'); ?>
 
 <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
   <div><b><?= (int) $stats['users'] ?></b><span>Accounts</span></div>

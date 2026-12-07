@@ -83,6 +83,9 @@ function field(string $name, string $label, $value, string $type = 'text', strin
 }
 
 page_head('Settings');
+if (!$firstRun) {
+    admin_nav('/setup.php');
+}
 ?>
 <div class="card" style="max-width:720px; margin:20px auto 0">
   <h2 style="text-align:left"><?= $firstRun ? 'Set up your shop' : 'Shop settings' ?></h2>
