@@ -128,3 +128,6 @@ footer .links a { color: var(--muted); margin-left: 16px; }
 .actions form { margin: 0; }
 td.actions { min-width: 190px; }
 td select { background: var(--card2); color: var(--text, #e8e8f2); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 14px; }
+.adjust { display: flex; gap: 4px; margin-top: 6px; }
+.adjust input { width: 58px; background: var(--card2); color: var(--text); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; padding: 4px 6px; font: inherit; font-size: 13px; }
+.adjust .btn.small { padding: 4px 10px; }

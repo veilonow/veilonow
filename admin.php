@@ -67,6 +67,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('The panel could not be updated, so nothing changed: ' . $e->getMessage(), 'err');
             }
         }
+    } elseif (($_POST['action'] ?? '') === 'adjust_data') {
+        $uid = (int) ($_POST['user'] ?? 0);
+        $gb = (float) str_replace(',', '.', (string) ($_POST['gb'] ?? ''));
+        $remove = ($_POST['op'] ?? '') === 'remove';
+        $q = db()->prepare('SELECT * FROM users WHERE id = ?');
+        $q->execute([$uid]);
+        $target = $q->fetch();
+        try {
+            if (!$target || empty($target['client_email'])) {
+                throw new RuntimeException('This customer has no VPN user yet.');
+            }
+            if ($gb <= 0 || $gb > 100000) {
+                throw new RuntimeException('Enter how many GB, e.g. 5 or 0.5.');
+            }
+            $panel = Panel::fromConfig();
+            $st = panel_client_stats($panel)[$target['client_email']] ?? null;
+            if (!$st) {
+                throw new RuntimeException('This customer was not found on the panel.');
+            }
+            $total = (int) $st['total'];
+            $used = (int) $st['up'] + (int) $st['down'];
+            if ($total === 0) {
+                throw new RuntimeException('This customer has unlimited data, so there is nothing to add to or remove from.');
+            }
+            $bytes = (int) round($gb * GB);
+            // Never 0: on the panel a total of 0 means unlimited.
+            $newTotal = $remove ? max($total - $bytes, $used, 1) : $total + $bytes;
+            $fields = ['totalGB' => $newTotal];
+            $expiry = (int) $st['expiryTime'];
+            if (!$remove && $newTotal > $used && ($expiry <= 0 || $expiry > microtime(true) * 1000)) {
+                $fields['enable'] = true; // the panel switches a customer off when the data runs out
+            }
+            $panel->updateClient((string) $target['client_email'], $fields);
+            flash('They now have ' . human_bytes(max(0, $newTotal - $used)) . ' left (' . human_bytes($used) . ' used of ' . human_bytes($newTotal) . ').',
+                'ok', '✓ ' . ($remove ? 'Removed ' . human_bytes($total - $newTotal) . ' from ' : 'Added ' . human_bytes($bytes) . ' to ') . $target['email']);
+        } catch (Throwable $e) {
+            flash($e->getMessage(), 'err');
+        }
     } elseif (($_POST['action'] ?? '') === 'check') {
         $orderId = (int) ($_POST['order'] ?? 0);
         try {
@@ -188,6 +226,11 @@ $nowMs = (int) (microtime(true) * 1000);
         <td><?php if ($s): ?>
           <?= e(human_bytes($used)) ?> <span class="muted">of <?= $total > 0 ? e(human_bytes($total)) : 'unlimited' ?></span>
           <?php if ($total > 0): ?><div class="bar" style="margin-top:5px"><i style="width:<?= min(100, (int) round($used * 100 / $total)) ?>%"></i></div><?php endif; ?>
+          <?php if ($total > 0): ?>
+            <form method="post" class="adjust"><?= csrf_field() ?><input type="hidden" name="action" value="adjust_data"><input type="hidden" name="user" value="<?= (int) $u['id'] ?>">
+              <input name="gb" inputmode="decimal" placeholder="GB" required><button class="btn small" name="op" value="add" type="submit" title="Add data">+</button><button class="btn small ghost" name="op" value="remove" type="submit" title="Remove data">−</button>
+            </form>
+          <?php endif; ?>
         <?php else: ?>—<?php endif; ?></td>
         <td><?= $expiry > 0 ? e(date('j M Y', intdiv($expiry, 1000))) . '<div class="muted" style="font-size:12px">' . e($expiry > $nowMs ? ceil(($expiry - $nowMs) / 86400000) . ' days left' : 'ended') . '</div>' : '—' ?></td>
         <td><span class="pill <?= e($cls) ?>"><?= e($status) ?></span></td>
