@@ -166,6 +166,9 @@ function email_content(string $heading, array $paragraphs, array $rows = [], ?ar
     }
     $support = (string) cfg('support_contact', '');
     $foot = $support !== '' ? 'Questions? Contact us: ' . $support : 'Questions? Just reply to this email.';
+    if (telegram_url() !== '') {
+        $foot .= ' · News on Telegram: ' . preg_replace('#^https?://#', '', telegram_url());
+    }
     $text .= "\n\n— $site\n$foot\n" . site_url('/');
     $html = '<!doctype html><html><body style="margin:0;background:#0d0e17;padding:28px 12px;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#e8e8f2">'
         . '<div style="max-width:520px;margin:0 auto;background:#171827;border:1px solid #26263a;border-radius:16px;padding:28px">'

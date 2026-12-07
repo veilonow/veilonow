@@ -210,3 +210,6 @@ html:not(.os-js) .os-tabs { display: none; }
 .vchat-greet-chips button { background: rgba(139,123,255,.12); border: 1px solid rgba(139,123,255,.4); color: var(--accent); border-radius: 99px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
 .vchat.open .vchat-greet { display: none; }
 @media (max-width: 520px) { .vchat-greet { width: calc(100vw - 24px); max-width: 320px; } }
+
+.tg-box { background: rgba(139,123,255,.08); border-color: rgba(139,123,255,.35); }
+.tg-box b { color: var(--accent); }

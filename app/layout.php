@@ -31,7 +31,7 @@ function toggleTheme() {
   try { localStorage.setItem('theme', t); } catch (e) {}
 }
 </script>
-<link rel="stylesheet" href="/assets/app.css?v=13">
+<link rel="stylesheet" href="/assets/app.css?v=14">
 <script src="/assets/a.js?v=3" defer></script>
 <?php if (chat_enabled() && !preg_match('#^/(admin|setup)#', (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))): ?>
 <?php [$greet, $chips] = chat_greeting((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), (bool) $user); ?>
@@ -61,6 +61,13 @@ function toggleTheme() {
 <?php
 }
 
+/** The shop's Telegram channel, or '' when the admin cleared it in Settings. */
+function telegram_url(): string
+{
+    $url = cfg('telegram_url', null);
+    return trim((string) ($url ?? 'https://t.me/veilonow'));
+}
+
 function page_foot(): void
 {
     $site = cfg('site_name', 'Veilo');
@@ -69,6 +76,7 @@ function page_foot(): void
   <footer>
     <span>© <?= date('Y') ?> <?= e($site) ?></span>
     <span class="links">
+      <?php if (telegram_url() !== ''): ?><a href="<?= e(telegram_url()) ?>" target="_blank" rel="noopener">Telegram</a><?php endif; ?>
       <?php if ($support): ?><a href="<?= e(str_contains($support, '@') && !str_starts_with($support, 'http') ? 'mailto:' . $support : $support) ?>">Support</a><?php endif; ?>
       <a href="/terms.php">Terms</a>
       <a href="/privacy.php">Privacy</a>

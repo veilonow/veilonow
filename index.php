@@ -94,5 +94,11 @@ page_head(cfg('site_name', 'Veilo'));
   <details><summary>What happens when my plan ends?</summary><p>Your connection pauses. Buy any package and it reactivates on the same link, with no need to set anything up again. Data you have not used yet is added to the new package.</p></details>
   <details><summary>How many devices can I use?</summary><p>Your link works on your own devices. Please don't share it with other people.</p></details>
   <details><summary>Do you offer refunds?</summary><p>Try the free trial first. Because crypto payments can't be reversed, purchases are generally final; contact support if something isn't working and we'll help.</p></details>
+  <?php if (telegram_url() !== ''): ?>
+  <div class="trial-box tg-box">
+    <div><b>Join us on Telegram.</b> News, new locations and offers, first.</div>
+    <a class="btn small" href="<?= e(telegram_url()) ?>" target="_blank" rel="noopener" data-track="Join Telegram">Join channel</a>
+  </div>
+  <?php endif; ?>
 </section>
 <?php page_foot();

@@ -11,7 +11,7 @@ $cfg = config() + [
     'site_name' => 'Veilo', 'base_url' => site_url(), 'panel_url' => '', 'panel_token' => '',
     'inbound_ids' => '', 'sub_base' => '', 'flow' => 'xtls-rprx-vision', 'limit_ip' => 0,
     'np_api_key' => '', 'np_ipn_secret' => '', 'np_sandbox' => false,
-    'admin_email' => '', 'admin_pass_hash' => '', 'support_contact' => '', 'mail_from' => '',
+    'admin_email' => '', 'admin_pass_hash' => '', 'support_contact' => '', 'mail_from' => '', 'telegram_url' => 'https://t.me/veilonow',
     'smtp_host' => '', 'smtp_pass' => '',
     'ai_enabled' => false, 'ai_key' => '', 'ai_base' => '', 'ai_models' => '', 'ai_bot_name' => '', 'ai_welcome' => '', 'ai_extra' => '', 'ai_daily_cap' => 800, 'ai_greet_delay' => 12, 'ai_greet_mode' => 'bubble', 'ai_greet' => '',
 ];
@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
     $new = $cfg;
-    foreach (['site_name', 'base_url', 'panel_url', 'inbound_ids', 'sub_base', 'flow', 'admin_email', 'support_contact', 'mail_from', 'smtp_host', 'ai_base', 'ai_models', 'ai_bot_name', 'ai_welcome', 'ai_extra', 'ai_greet'] as $f) {
+    foreach (['site_name', 'base_url', 'panel_url', 'inbound_ids', 'sub_base', 'flow', 'admin_email', 'support_contact', 'telegram_url', 'mail_from', 'smtp_host', 'ai_base', 'ai_models', 'ai_bot_name', 'ai_welcome', 'ai_extra', 'ai_greet'] as $f) {
         $new[$f] = trim((string) ($_POST[$f] ?? ''));
     }
     foreach ($secretFields as $f) {
@@ -126,6 +126,7 @@ if (!$firstRun) {
     <h3 style="margin:26px 0 0">Shop</h3>
     <?php field('site_name', 'Shop name', $cfg['site_name']); ?>
     <?php field('base_url', 'Website address', $cfg['base_url'], 'url', 'e.g. https://veilonow.io'); ?>
+    <?php field('telegram_url', 'Telegram channel', $cfg['telegram_url'], 'text', 'Shown in the footer, on the homepage, in emails and by the chat assistant. Clear it to hide.'); ?>
     <?php field('support_contact', 'Support contact (email or link)', $cfg['support_contact'], 'text', 'Shown in the footer, e.g. support@veilonow.io or https://t.me/yourchannel'); ?>
 
     <h3 id="email" style="margin:26px 0 0">Email</h3>
