@@ -34,6 +34,21 @@ function chat_bot_name(): string
     return trim((string) cfg('ai_bot_name', '')) ?: cfg('site_name', 'Veilo') . ' assistant';
 }
 
+/** The greeting bubble's text and quick questions, matched to the page the visitor is on. */
+function chat_greeting(string $path, bool $loggedIn): array
+{
+    $custom = trim((string) cfg('ai_greet', ''));
+    $site = (string) cfg('site_name', 'Veilo');
+    $trial = trial_plan()['enabled'];
+    [$text, $chips] = match (true) {
+        $path === '/download.php' => ['Hi 👋 Not sure which app to install? Tell me your device and I’ll walk you through it.', ['I have an iPhone', 'I have Android', 'I use Windows']],
+        $path === '/account.php' || $loggedIn => ['Hi 👋 Need help connecting or choosing a location? I’m here.', ['How do I connect?', 'Which location should I pick?']],
+        $path === '/signup.php' => ['Hi 👋 Any questions before you sign up? ' . ($trial ? 'The trial is free, no card needed.' : ''), ['How does the free trial work?', 'How do I pay?']],
+        default => ["Hi 👋 Questions about $site? I can help you pick a location" . ($trial ? ' or start your free trial.' : '.'), ['How does the free trial work?', 'Why VLESS instead of a regular VPN?']],
+    };
+    return [$custom !== '' ? $custom : $text, $chips];
+}
+
 function chat_models(): array
 {
     $list = (string) cfg('ai_models', '') ?: 'openai/gpt-oss-120b, qwen/qwen3.8-27b, openai/gpt-oss-20b';

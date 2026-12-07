@@ -13,7 +13,7 @@ $cfg = config() + [
     'np_api_key' => '', 'np_ipn_secret' => '', 'np_sandbox' => false,
     'admin_email' => '', 'admin_pass_hash' => '', 'support_contact' => '', 'mail_from' => '',
     'smtp_host' => '', 'smtp_pass' => '',
-    'ai_enabled' => false, 'ai_key' => '', 'ai_base' => '', 'ai_models' => '', 'ai_bot_name' => '', 'ai_welcome' => '', 'ai_extra' => '', 'ai_daily_cap' => 800,
+    'ai_enabled' => false, 'ai_key' => '', 'ai_base' => '', 'ai_models' => '', 'ai_bot_name' => '', 'ai_welcome' => '', 'ai_extra' => '', 'ai_daily_cap' => 800, 'ai_greet_delay' => 12, 'ai_greet_mode' => 'bubble', 'ai_greet' => '',
 ];
 $secretFields = ['panel_token', 'np_api_key', 'np_ipn_secret', 'smtp_pass', 'ai_key'];
 $errors = [];
@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
     $new = $cfg;
-    foreach (['site_name', 'base_url', 'panel_url', 'inbound_ids', 'sub_base', 'flow', 'admin_email', 'support_contact', 'mail_from', 'smtp_host', 'ai_base', 'ai_models', 'ai_bot_name', 'ai_welcome', 'ai_extra'] as $f) {
+    foreach (['site_name', 'base_url', 'panel_url', 'inbound_ids', 'sub_base', 'flow', 'admin_email', 'support_contact', 'mail_from', 'smtp_host', 'ai_base', 'ai_models', 'ai_bot_name', 'ai_welcome', 'ai_extra', 'ai_greet'] as $f) {
         $new[$f] = trim((string) ($_POST[$f] ?? ''));
     }
     foreach ($secretFields as $f) {
@@ -49,6 +49,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $new['np_sandbox'] = !empty($_POST['np_sandbox']);
     $new['ai_enabled'] = !empty($_POST['ai_enabled']);
     $new['ai_daily_cap'] = max(0, (int) ($_POST['ai_daily_cap'] ?? 800));
+    $new['ai_greet_delay'] = max(0, min(300, (int) ($_POST['ai_greet_delay'] ?? 12)));
+    $new['ai_greet_mode'] = ($_POST['ai_greet_mode'] ?? '') === 'open' ? 'open' : 'bubble';
     $pass = (string) ($_POST['admin_password'] ?? '');
     if ($pass !== '') {
         if (strlen($pass) < 10) {
@@ -148,6 +150,13 @@ if (!$firstRun) {
     <label class="check"><input type="checkbox" name="ai_enabled" value="1" <?= $cfg['ai_enabled'] ? 'checked' : '' ?>> Show the chat assistant on the website</label>
     <?php field('ai_key', 'AI API key', '', 'password', $cfg['ai_key'] ? 'Saved. Leave blank to keep it.' : 'Free: create an account at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> (no card needed) and paste the key here.'); ?>
     <?php field('ai_bot_name', 'Assistant name', $cfg['ai_bot_name'], 'text', 'Shown at the top of the chat, e.g. "Veilo assistant".'); ?>
+    <?php field('ai_greet_delay', 'Greet visitors after this many seconds (0 = never)', (string) $cfg['ai_greet_delay'], 'text', 'The assistant says hello by itself once per visit. Costs no AI quota until the visitor writes back.'); ?>
+    <label for="ai_greet_mode">How it greets</label>
+    <select id="ai_greet_mode" name="ai_greet_mode">
+      <option value="bubble"<?= $cfg['ai_greet_mode'] !== 'open' ? ' selected' : '' ?>>Small message bubble next to the chat button (recommended)</option>
+      <option value="open"<?= $cfg['ai_greet_mode'] === 'open' ? ' selected' : '' ?>>Open the whole chat on computers (phones still get the bubble)</option>
+    </select>
+    <?php field('ai_greet', 'Greeting text (optional)', $cfg['ai_greet'], 'text', 'Leave blank for automatic greetings that match the page (home, downloads, sign-up, account).'); ?>
     <?php field('ai_welcome', 'First message', $cfg['ai_welcome'], 'text', 'What the assistant says when the chat opens. Leave blank for the default.'); ?>
     <label for="ai_extra">Extra things the assistant should know (optional)</label>
     <textarea id="ai_extra" name="ai_extra" rows="3" placeholder="e.g. We reply to support emails within a few hours."><?= e($cfg['ai_extra']) ?></textarea>

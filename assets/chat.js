@@ -65,4 +65,27 @@
   root.querySelector('.vchat-x').onclick = function () { setOpen(false); };
   form.onsubmit = function (e) { e.preventDefault(); send(input.value); };
   if (state.open) setOpen(true);
+
+  // Greets the visitor once per tab session; costs no AI quota until they actually write.
+  var delay = parseInt(cfg.greetDelay || '0', 10);
+  if (delay > 0 && !state.open && !state.greeted && !state.msgs.length) {
+    setTimeout(function () {
+      if (state.open || state.greeted) return;
+      state.greeted = true; save();
+      if (cfg.greetMode === 'open' && window.matchMedia('(min-width: 821px)').matches) { setOpen(true); if (window.veiloTrack) window.veiloTrack('Chat opened by itself'); return; }
+      var tip = document.createElement('div');
+      tip.className = 'vchat-greet';
+      tip.innerHTML = '<button type="button" class="vchat-greet-x" aria-label="Dismiss">×</button><p></p><div class="vchat-greet-chips"></div>';
+      tip.querySelector('p').textContent = cfg.greet;
+      (cfg.greetChips || '').split('|').filter(Boolean).forEach(function (q) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = q;
+        b.onclick = function (e) { e.stopPropagation(); tip.remove(); setOpen(true); send(q); if (window.veiloTrack) window.veiloTrack('Chat greeting: ' + q); };
+        tip.querySelector('.vchat-greet-chips').appendChild(b);
+      });
+      tip.onclick = function () { tip.remove(); setOpen(true); if (window.veiloTrack) window.veiloTrack('Chat greeting opened'); };
+      tip.querySelector('.vchat-greet-x').onclick = function (e) { e.stopPropagation(); tip.remove(); };
+      root.appendChild(tip);
+      requestAnimationFrame(function () { tip.classList.add('in'); });
+    }, delay * 1000);
+  }
 })();

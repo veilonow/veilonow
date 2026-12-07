@@ -200,3 +200,13 @@ html:not(.os-js) .os-tabs { display: none; }
 .platforms a { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 20px; color: var(--text); font-weight: 600; min-width: 140px; text-align: center; }
 .platforms a:hover { border-color: var(--accent); text-decoration: none; }
 .platforms span { display: block; font-size: 26px; margin-bottom: 4px; }
+
+.vchat-greet { position: absolute; right: 0; bottom: 72px; width: 290px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 16px 16px 4px 16px;
+  padding: 14px 16px 12px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.6); cursor: pointer; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; }
+.vchat-greet.in { opacity: 1; transform: none; }
+.vchat-greet p { margin: 0 18px 10px 0; line-height: 1.45; }
+.vchat-greet-x { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; line-height: 1; }
+.vchat-greet-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.vchat-greet-chips button { background: rgba(139,123,255,.12); border: 1px solid rgba(139,123,255,.4); color: var(--accent); border-radius: 99px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.vchat.open .vchat-greet { display: none; }
+@media (max-width: 520px) { .vchat-greet { width: calc(100vw - 24px); max-width: 320px; } }
