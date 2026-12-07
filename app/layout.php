@@ -15,7 +15,7 @@ function page_head(string $title, string $description = ''): void
 <meta name="description" content="<?= e($desc) ?>">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="stylesheet" href="/assets/app.css?v=4">
+<link rel="stylesheet" href="/assets/app.css?v=5">
 </head>
 <body>
 <div class="wrap">
@@ -32,8 +32,8 @@ function page_head(string $title, string $description = ''): void
       <?php endif; ?>
     </nav>
   </header>
-  <?php foreach (take_flashes() as [$type, $msg]): ?>
-    <div class="flash <?= e($type) ?>"><?= e($msg) ?></div>
+  <?php foreach (take_flashes() as $f): [$type, $msg] = $f; $title = $f[2] ?? ''; ?>
+    <div class="flash <?= e($type) ?>"><?php if ($title !== ''): ?><b class="flash-title"><?= e($title) ?></b><?php endif; ?><?= e($msg) ?></div>
   <?php endforeach; ?>
 <?php
 }

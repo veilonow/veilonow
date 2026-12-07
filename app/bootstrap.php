@@ -195,10 +195,11 @@ function redirect(string $to): never
     exit;
 }
 
-function flash(string $msg, string $type = 'ok'): void
+/** $title, when given, is shown in bold white above the message. */
+function flash(string $msg, string $type = 'ok', string $title = ''): void
 {
     start_session();
-    $_SESSION['flash'][] = [$type, $msg];
+    $_SESSION['flash'][] = [$type, $msg, $title];
 }
 
 function take_flashes(): array

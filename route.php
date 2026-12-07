@@ -26,7 +26,7 @@ db()->prepare('UPDATE users SET route_id = ? WHERE id = ?')->execute([$routeId, 
 try {
     sync_routing();
     $name = route_rows()[$routeId]['name'] ?? 'the new route';
-    flash('Switched to ' . $name . '. New connections use it right away; if a site still shows your old location, disconnect and reconnect your VPN app.');
+    flash('New connections use it right away. If a site still shows your old location, disconnect and reconnect your VPN app.', 'ok', '✓ Switched to ' . $name);
 } catch (Throwable $e) {
     db()->prepare('UPDATE users SET route_id = ? WHERE id = ?')->execute([$previous, $user['id']]);
     record_routing_error($e);
