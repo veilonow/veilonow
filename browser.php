@@ -5,7 +5,6 @@ $trial = browser_trial();
 $download = (string) cfg('browser_download_url', 'https://github.com/veilonow/browser/releases/latest');
 page_head('Veilo Browser — antidetect browser', 'Antidetect browser with a separate fingerprint, proxy and cookies for every profile. Built for Veilo proxies.');
 ?>
-<!-- veilo-license-key:<?= e(base64_encode(browser_keys()[1])) ?> -->
 <div class="hero">
   <img class="logo" src="/assets/logo.svg" alt="">
   <h1>Veilo Browser<br><span>A separate identity for every account.</span></h1>
