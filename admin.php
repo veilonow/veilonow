@@ -128,6 +128,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (Throwable $e) {
             flash($e->getMessage(), 'err');
         }
+    } elseif (($_POST['action'] ?? '') === 'remove_unpaid') {
+        // Hidden, not deleted: a payment that still arrives later finds its order and activates it.
+        $one = (int) ($_POST['order'] ?? 0);
+        $q = db()->prepare("UPDATE orders SET status = 'removed' WHERE status IN ('pending', 'expired', 'failed') AND created_at < ?" . ($one ? ' AND id = ?' : ''));
+        $q->execute($one ? [time() - UNPAID_REMOVE_AFTER, $one] : [time() - UNPAID_REMOVE_AFTER]);
+        flash($q->rowCount() ? 'If one of them is paid after all, it still activates by itself and shows up again.' : 'Nothing to remove yet.', 'ok',
+            '✓ Removed ' . $q->rowCount() . ' unpaid order' . ($q->rowCount() === 1 ? '' : 's'));
     } elseif (($_POST['action'] ?? '') === 'check') {
         $orderId = (int) ($_POST['order'] ?? 0);
         try {
@@ -159,7 +166,10 @@ $stats = db()->query("SELECT
     (SELECT COUNT(*) FROM orders WHERE status = 'paid') AS paid,
     (SELECT COALESCE(SUM(amount),0) FROM orders WHERE status = 'paid') AS revenue,
     (SELECT COALESCE(SUM(amount),0) FROM orders WHERE status = 'paid' AND paid_at > " . (time() - 30 * 86400) . ") AS revenue30")->fetch();
-$orders = db()->query('SELECT o.*, u.email FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id DESC LIMIT 50')->fetchAll();
+$showRemoved = isset($_GET['removed']);
+$orders = db()->query('SELECT o.*, u.email FROM orders o JOIN users u ON u.id = o.user_id' . ($showRemoved ? '' : " WHERE o.status != 'removed'") . ' ORDER BY o.id DESC LIMIT 50')->fetchAll();
+$removedCount = (int) db()->query("SELECT COUNT(*) FROM orders WHERE status = 'removed'")->fetchColumn();
+$staleUnpaid = (int) db()->query("SELECT COUNT(*) FROM orders WHERE status IN ('pending', 'expired', 'failed') AND created_at < " . (time() - UNPAID_REMOVE_AFTER))->fetchColumn();
 $users = db()->query('SELECT * FROM users ORDER BY id DESC LIMIT 50')->fetchAll();
 
 page_head('Admin');
@@ -183,6 +193,10 @@ page_head('Admin');
   Last payment notification from NOWPayments: <b><?= $ipn !== '' ? e($ipn) : 'none received yet' ?></b>
   <?php if (!$ipnOk): ?><div style="font-size:13px; margin-top:6px">If a pending order is finished in NOWPayments, paste its Payment ID below and click Check — the website asks NOWPayments directly and activates the plan.</div><?php endif; ?>
 </div>
+<div style="display:flex; gap:10px; align-items:center; justify-content:flex-end; margin:10px 0">
+  <?php if ($staleUnpaid): ?><form method="post" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="remove_unpaid"><button class="btn small ghost" type="submit">Remove <?= $staleUnpaid ?> unpaid older than <?= UNPAID_REMOVE_AFTER / 3600 ?> h</button></form><?php endif; ?>
+  <?php if ($removedCount): ?><a class="muted" href="<?= $showRemoved ? '/admin.php' : '/admin.php?removed=1' ?>"><?= $showRemoved ? 'Hide removed' : 'Show removed (' . $removedCount . ')' ?></a><?php endif; ?>
+</div>
 <div class="card" style="overflow-x:auto">
   <table>
     <tr><th>#</th><th>Date</th><th>Customer</th><th>Plan</th><th>Amount</th><th>Status</th><th></th></tr>
@@ -197,7 +211,12 @@ page_head('Admin');
         <td><?php if ($o['status'] === 'paid' && !$o['provisioned_at']): ?>
           <form method="post" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="retry"><input type="hidden" name="order" value="<?= (int) $o['id'] ?>"><button class="btn small" type="submit">Retry activation</button></form>
         <?php elseif ($o['status'] !== 'paid'): ?>
+          <div style="display:flex; gap:6px">
           <form method="post" style="margin:0; display:flex; gap:6px"><?= csrf_field() ?><input type="hidden" name="action" value="check"><input type="hidden" name="order" value="<?= (int) $o['id'] ?>"><input name="payment_id" placeholder="Payment ID" value="<?= e((string) $o['payment_id']) ?>" style="width:130px; margin:0" required><button class="btn small" type="submit">Check</button></form>
+          <?php if (in_array($o['status'], ['pending', 'expired', 'failed'], true) && (int) $o['created_at'] < time() - UNPAID_REMOVE_AFTER): ?>
+            <form method="post" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="remove_unpaid"><input type="hidden" name="order" value="<?= (int) $o['id'] ?>"><button class="btn small ghost" type="submit" title="Hide this unpaid order">Remove</button></form>
+          <?php endif; ?>
+          </div>
         <?php endif; ?></td>
       </tr>
     <?php endforeach; ?>

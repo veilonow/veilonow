@@ -36,7 +36,7 @@ $used = $shown['up'];
 $expired = $client && (($expiry > 0 && $expiry < $nowMs) || ($total > 0 && $used >= $total) || empty($client['enable']));
 $subUrl = subscription_url($user);
 
-$orders = db()->prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 10');
+$orders = db()->prepare("SELECT * FROM orders WHERE user_id = ? AND status != 'removed' ORDER BY id DESC LIMIT 10");
 $orders->execute([$user['id']]);
 $orders = $orders->fetchAll();
 

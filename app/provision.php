@@ -143,6 +143,9 @@ function start_proxy_trial(array $user): ?string
 }
 
 /** Provisions a paid order exactly once; safe to call repeatedly. */
+/** Unpaid orders can be hidden from the admin list once they are this old (seconds). */
+const UNPAID_REMOVE_AFTER = 3 * 3600;
+
 function fulfil_order(int $orderId): void
 {
     $pdo = db();

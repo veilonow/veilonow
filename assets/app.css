@@ -109,7 +109,7 @@ table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 600; }
 .pill { font-size: 12px; padding: 3px 8px; border-radius: 99px; background: var(--card2); }
-.pill.paid { color: var(--ok); } .pill.pending { color: var(--warn); } .pill.failed, .pill.expired { color: var(--bad); }
+.pill.paid { color: var(--ok); } .pill.pending { color: var(--warn); } .pill.failed, .pill.expired { color: var(--bad); } .pill.removed { color: var(--muted); }
 .prose { max-width: 760px; margin: 20px auto 0; }
 .prose h1 { font-size: 34px; }
 .prose h2 { text-align: left; font-size: 22px; margin-top: 28px; }
