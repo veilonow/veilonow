@@ -5,14 +5,20 @@ function page_head(string $title, string $description = ''): void
 {
     $user = current_user();
     $site = cfg('site_name', 'Veilo');
-    $desc = $description ?: 'Fast, private VPN that works where others get blocked. Instant setup, pay with crypto.';
+    $desc = $description ?: 'Veilo Browser, an antidetect browser with a separate fingerprint and proxy per profile, and Veilo Proxies, private VLESS connections for any app. Pay with crypto.';
+    $fullTitle = $title === $site ? $site . ' — Antidetect browser and private proxies' : (str_starts_with($title, $site) ? $title : $title . ' · ' . $site);
     ?><!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($title === $site ? $site . ' — Fast, private VPN' : $title . ' · ' . $site) ?></title>
+<title><?= e($fullTitle) ?></title>
 <meta name="description" content="<?= e($desc) ?>">
+<meta property="og:site_name" content="<?= e($site) ?>">
+<meta property="og:title" content="<?= e($fullTitle) ?>">
+<meta property="og:description" content="<?= e($desc) ?>">
+<meta property="og:type" content="website">
+<meta property="og:image" content="<?= e(site_url('/assets/apple-touch-icon.png')) ?>">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <script>

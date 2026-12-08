@@ -192,7 +192,7 @@ function email_welcome(string $to): void
 {
     $site = (string) cfg('site_name', 'Veilo');
     mail_template($to, "Welcome to $site", "Your $site account is ready",
-        ['Thanks for signing up. Pick a package or start your free trial, and your VPN is ready in a minute: scan the QR code on your account page with Hiddify or v2rayNG and connect.'],
+        ['Thanks for signing up. Pick a package or start your free trial, and you are ready in a minute: sign in to Veilo Browser with this email, or scan the QR code on your account page with Hiddify or v2rayNG to use the proxies in your own apps.'],
         ['Account' => $to], ['Open my account', site_url('/account.php')]);
 }
 

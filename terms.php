@@ -9,7 +9,7 @@ page_head('Terms of Service');
   <p>These terms apply when you create an account or buy a plan from <?= e($site) ?> (“we”, “us”). By using the service you agree to them.</p>
 
   <h2>The service</h2>
-  <p>We provide access to a private network connection (VPN) through a personal subscription link. Plans either give unlimited data for a set number of days, or a data allowance that is valid for a set number of days. We aim for high availability but can't guarantee uninterrupted service, specific speeds, or access from every country or network.</p>
+  <p>We sell two services, alone or together. Veilo Browser is a licence to use our antidetect browser on a set number of computers and profiles for a set number of days. Veilo Proxies give access to a private network connection through a personal subscription link. Proxy plans either give unlimited data for a set number of days, or a data allowance that is valid for a set number of days. We aim for high availability but can't guarantee uninterrupted service, specific speeds, or access from every country or network.</p>
 
   <h2>Your account</h2>
   <ul>

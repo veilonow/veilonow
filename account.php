@@ -72,7 +72,7 @@ page_head('My account');
 <div class="dash">
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px">
-      <h2 style="margin:0; text-align:left">My VPN</h2>
+      <h2 style="margin:0; text-align:left">My proxies</h2>
       <?php if (!$user['client_email']): ?>
         <span class="status none">No active plan</span>
       <?php elseif ($panelError || !$client): ?>
