@@ -69,135 +69,149 @@ page_head('My account');
   </div>
 <?php endif; ?>
 
-<div class="dash">
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px">
-      <h2 style="margin:0; text-align:left">My proxies</h2>
-      <?php if (!$user['client_email']): ?>
-        <span class="status none">No active plan</span>
-      <?php elseif ($panelError || !$client): ?>
-        <span class="status none">Status unavailable</span>
-      <?php elseif ($expired): ?>
-        <span class="status expired">● Expired</span>
-      <?php else: ?>
-        <span class="status active">● Active</span>
-      <?php endif; ?>
-    </div>
-
+<section class="card acct-plan">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px">
+    <h2 style="margin:0; text-align:left">My proxies</h2>
     <?php if (!$user['client_email']): ?>
-      <p class="muted">Pick a plan below<?= $canTrial ? ' or start your free trial' : '' ?> and your personal connection link appears here instantly.</p>
-      <?php if ($canTrial): ?>
-        <form method="post" action="/trial.php"><?= csrf_field() ?><button class="btn" type="submit">Start free trial (<?= e(trial_plan()['note']) ?>)</button></form>
-      <?php endif; ?>
+      <span class="status none">No active plan</span>
+    <?php elseif ($panelError || !$client): ?>
+      <span class="status none">Status unavailable</span>
+    <?php elseif ($expired): ?>
+      <span class="status expired">● Expired</span>
     <?php else: ?>
-      <?php if ($client): ?>
-        <div class="stats">
-          <div><b><?= $expiry > 0 ? e(date('j M Y', intdiv($expiry, 1000))) : 'Never' ?></b><span>Expires</span></div>
-          <div><b><?= e(human_bytes($used)) ?></b><span>Used</span></div>
-          <div><b><?= $total > 0 ? e(human_bytes(max(0, $total - $used))) : '∞' ?></b><span>Left</span></div>
-        </div>
-        <?php if ($total > 0): ?><div class="bar"><i style="width:<?= min(100, (int) round($used / max(1, $total) * 100)) ?>%"></i></div><?php endif; ?>
-      <?php elseif ($panelError): ?>
-        <p class="muted">We couldn't load your usage right now. Your connection is not affected.</p>
-      <?php endif; ?>
-
-      <?php if ($subUrl): ?>
-        <h3 style="margin:22px 0 4px">Your connection link</h3>
-        <p class="muted" style="margin:0">Keep it private: anyone with this link can use your plan.</p>
-        <div class="linkbox">
-          <input id="sub" type="text" readonly value="<?= e($subUrl) ?>">
-          <button class="btn small" type="button" id="copy">Copy</button>
-        </div>
-        <a class="btn ghost block" href="hiddify://import/<?= e($subUrl) ?>#<?= e(cfg('site_name', 'Veilo')) ?>">Open in Hiddify</a>
-      <?php endif; ?>
-
-      <?php if (socks_available()): $socks = socks_login($user); ?>
-        <h3 id="socks" style="margin:26px 0 4px">SOCKS5 for your own tools</h3>
-        <?php if ($socks): ?>
-          <p class="muted" style="margin:0">For antidetect browsers, bots and apps that ask for a proxy. It uses the same data and the same exit location as your link above.</p>
-          <div class="linkbox"><input type="text" readonly value="<?= e($socks['line']) ?>" aria-label="host:port:user:pass"><button class="btn small" type="button" data-copy>Copy</button></div>
-          <div class="linkbox"><input type="text" readonly value="<?= e($socks['url']) ?>" aria-label="socks5 link"><button class="btn small" type="button" data-copy>Copy</button></div>
-          <p class="muted" style="font-size:13px; margin:6px 0 0">Host <b><?= e($socks['host']) ?></b> · Port <b><?= (int) $socks['port'] ?></b> · Username <b><?= e($socks['user']) ?></b> · Password in the lines above.</p>
-          <p class="muted" style="font-size:13px; margin:6px 0 0">⚠ SOCKS5 is not encrypted and is easy to block. For private browsing or on restricted Wi-Fi, use your link above instead.</p>
-          <form method="post" action="/socks.php" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="action" value="off"><button class="btn small ghost" type="submit">Turn off SOCKS5</button></form>
-        <?php else: ?>
-          <p class="muted" style="margin:0">Get a <b>host:port:username:password</b> login for tools that only take a SOCKS5 proxy (GoLogin, AdsPower, bots, scrapers). It shares your data and exit location. Not encrypted, so keep using your link above for private browsing.</p>
-          <form method="post" action="/socks.php" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="action" value="on"><button class="btn small" type="submit">Turn on SOCKS5</button></form>
-        <?php endif; ?>
-      <?php endif; ?>
-
-      <?php if (wireguard_available()): ?>
-        <h3 id="wireguard" style="margin:26px 0 4px">WireGuard</h3>
-        <?php if (!empty($user['wg_on']) && (string) $user['wg_conf'] !== ''): ?>
-          <p class="muted" style="margin:0">For the official WireGuard app. It uses the same data and the same exit location as your link above.</p>
-          <div data-qr="<?= e($user['wg_conf']) ?>" style="max-width:220px; margin:12px 0"></div>
-          <p class="muted" style="font-size:13px; margin:0">In the WireGuard app: <b>+</b> → <b>Scan from QR code</b>, or download the file and import it.</p>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px">
-            <a class="btn small" href="/wireguard.php?download=1">Download veilo.conf</a>
-            <form method="post" action="/wireguard.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="off"><button class="btn small ghost" type="submit">Turn off WireGuard</button></form>
-          </div>
-          <p class="muted" style="font-size:13px; margin:6px 0 0">⚠ Some networks (hotels, offices, some countries) block WireGuard. If it won't connect there, use your link above.</p>
-        <?php else: ?>
-          <p class="muted" style="margin:0">Prefer the official <b>WireGuard</b> app? Turn it on to get a config file and QR code. It shares your data and exit location. Easier to block than your link above on restricted networks.</p>
-          <form method="post" action="/wireguard.php" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="action" value="on"><button class="btn small" type="submit">Turn on WireGuard</button></form>
-        <?php endif; ?>
-      <?php endif; ?>
+      <span class="status active">● Active</span>
     <?php endif; ?>
   </div>
-
-  <div class="card">
-    <?php if ($subUrl): ?>
-      <h3 class="center" style="margin-top:0">Scan to connect</h3>
-      <div id="qr" data-text="<?= e($subUrl) ?>"></div>
-      <p class="muted center" style="font-size:14px">In the app: <b>Add profile</b> → <b>Scan QR code</b></p>
-    <?php else: ?>
-      <h3 style="margin-top:0">Get the app</h3>
+  <?php if (!$user['client_email']): ?>
+    <p class="muted">Pick a plan below<?= $canTrial ? ' or start your free trial' : '' ?> and your connection details appear here instantly.</p>
+    <?php if ($canTrial): ?>
+      <form method="post" action="/trial.php"><?= csrf_field() ?><button class="btn" type="submit">Start free trial (<?= e(trial_plan()['note']) ?>)</button></form>
     <?php endif; ?>
-    <div class="apps">
-      <a href="/download.php#ios">📱 iPhone & iPad <span class="muted">Hiddify · App Store</span></a>
-      <a href="/download.php#android">🤖 Android <span class="muted">Hiddify · Google Play</span></a>
-      <a href="/download.php#windows">🪟 Windows · 💻 Mac · 🐧 Linux <span class="muted">Hiddify</span></a>
-      <a href="/download.php" style="justify-content:center; color:var(--accent)">All apps &amp; downloads →</a>
+  <?php elseif ($client): ?>
+    <div class="stats">
+      <div><b><?= $expiry > 0 ? e(date('j M Y', intdiv($expiry, 1000))) : 'Never' ?></b><span>Expires</span></div>
+      <div><b><?= e(human_bytes($used)) ?></b><span>Used</span></div>
+      <div><b><?= $total > 0 ? e(human_bytes(max(0, $total - $used))) : '∞' ?></b><span>Left</span></div>
     </div>
-    <?php if (wireguard_available() && !empty($user['wg_on'])): ?>
-      <h3 class="center" style="margin:22px 0 8px">WireGuard app</h3>
-      <div class="apps">
-        <a href="https://apps.apple.com/app/wireguard/id1441195209" target="_blank" rel="noopener">📱 iPhone &amp; iPad <span class="muted">WireGuard · App Store</span></a>
-        <a href="https://play.google.com/store/apps/details?id=com.wireguard.android" target="_blank" rel="noopener">🤖 Android <span class="muted">WireGuard · Google Play</span></a>
-        <a href="https://download.wireguard.com/windows-client/wireguard-installer.exe">🪟 Windows <span class="muted">WireGuard · installer</span></a>
-        <a href="https://apps.apple.com/app/wireguard/id1451685025" target="_blank" rel="noopener">💻 Mac <span class="muted">WireGuard · Mac App Store</span></a>
-        <a href="https://www.wireguard.com/install/" target="_blank" rel="noopener">🐧 Linux &amp; others <span class="muted">wireguard.com</span></a>
-      </div>
-    <?php endif; ?>
-  </div>
-</div>
-
-<?php $wallet = (int) $user['wallet_cents']; $walletTx = wallet_history((int) $user['id'], 8); ?>
-<section id="wallet" style="padding-top:40px">
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap">
-      <h2 style="margin:0; text-align:left">Wallet</h2>
-      <span style="font-size:26px; font-weight:800"><?= e(money_cents($wallet)) ?></span>
-    </div>
-    <p class="muted">Top up once with crypto, then buy packages, browser plans, bundles and premium fingerprints in one click, with no new payment each time.</p>
-    <div style="display:flex; gap:10px; flex-wrap:wrap">
-      <?php foreach (WALLET_TOPUPS as $eur): ?>
-        <form method="post" action="/buy.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="plan" value="<?= e(WALLET_PREFIX . $eur) ?>"><button class="btn small<?= $eur === 25 ? '' : ' ghost' ?>" type="submit">+ <?= e(money($eur, plan_currency())) ?></button></form>
-      <?php endforeach; ?>
-    </div>
-    <?php if ($walletTx): ?>
-      <table style="margin-top:16px">
-        <?php foreach ($walletTx as $t): ?>
-          <tr><td class="muted" style="font-size:13px"><?= e(date('j M, H:i', (int) $t['created_at'])) ?></td><td><?= e($t['note']) ?></td>
-            <td style="text-align:right; font-weight:600; color:<?= (int) $t['amount_cents'] >= 0 ? 'var(--ok)' : 'var(--text)' ?>"><?= (int) $t['amount_cents'] >= 0 ? '+' : '−' ?><?= e(money_cents(abs((int) $t['amount_cents']))) ?></td></tr>
-        <?php endforeach; ?>
-      </table>
-    <?php endif; ?>
-  </div>
+    <?php if ($total > 0): ?><div class="bar"><i style="width:<?= min(100, (int) round($used / max(1, $total) * 100)) ?>%"></i></div><?php endif; ?>
+  <?php elseif ($panelError): ?>
+    <p class="muted">We couldn't load your usage right now. Your connection is not affected.</p>
+  <?php endif; ?>
 </section>
 
+<?php if ($user['client_email'] && $subUrl): ?>
+<section id="connect" style="padding-top:32px">
+  <h2 style="text-align:left; margin-bottom:4px">How to connect</h2>
+  <p class="muted" style="margin:0 0 16px">Pick the way that suits your app. All of them use the same data and the same exit location.</p>
+  <div class="connect-grid">
+
+    <div class="card connect-card">
+      <div class="connect-head"><h3>Veilo link</h3><span class="pill">Recommended</span></div>
+      <p class="muted">Encrypted and hard to block. Works on every device with Hiddify.</p>
+      <div class="qr-box" data-qr="<?= e($subUrl) ?>"></div>
+      <div class="linkbox"><input id="sub" type="text" readonly value="<?= e($subUrl) ?>" aria-label="Connection link"><button class="btn small" type="button" id="copy">Copy</button></div>
+      <div class="connect-foot">
+        <div class="chips"><span class="muted">Get Hiddify:</span>
+          <a href="/download.php#ios">iPhone</a><a href="/download.php#android">Android</a><a href="/download.php#windows">Windows</a><a href="/download.php">Mac · Linux</a>
+        </div>
+        <a class="btn block" href="hiddify://import/<?= e($subUrl) ?>#<?= e(cfg('site_name', 'Veilo')) ?>">Open in Hiddify</a>
+        <a class="link-btn" href="/download.php">Step-by-step setup guide</a>
+      </div>
+    </div>
+
+    <?php if (wireguard_available()): $wgOn = !empty($user['wg_on']) && (string) $user['wg_conf'] !== ''; ?>
+    <div class="card connect-card" id="wireguard">
+      <div class="connect-head"><h3>WireGuard</h3><?= $wgOn ? '<span class="status active">● On</span>' : '' ?></div>
+      <p class="muted">For the official WireGuard app. Fast, but some hotel, office and country networks block it.</p>
+      <?php if ($wgOn): ?>
+        <div class="qr-box" data-qr="<?= e($user['wg_conf']) ?>"></div>
+        <p class="muted center" style="font-size:13px; margin:0">In the app: <b>+</b> → <b>Scan from QR code</b></p>
+        <div class="connect-foot">
+          <div class="chips"><span class="muted">Get WireGuard:</span>
+            <a href="https://apps.apple.com/app/wireguard/id1441195209" target="_blank" rel="noopener">iPhone</a><a href="https://play.google.com/store/apps/details?id=com.wireguard.android" target="_blank" rel="noopener">Android</a><a href="https://download.wireguard.com/windows-client/wireguard-installer.exe">Windows</a><a href="https://apps.apple.com/app/wireguard/id1451685025" target="_blank" rel="noopener">Mac</a><a href="https://www.wireguard.com/install/" target="_blank" rel="noopener">Linux</a>
+          </div>
+          <a class="btn block" href="/wireguard.php?download=1">Download veilo.conf</a>
+          <form method="post" action="/wireguard.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="off"><button class="link-btn" type="submit">Turn off WireGuard</button></form>
+        </div>
+      <?php else: ?>
+        <ul class="ticks"><li>Official WireGuard app on every device</li><li>QR code and .conf file, set up in seconds</li><li>Low battery use on phones</li></ul>
+        <div class="connect-foot">
+          <form method="post" action="/wireguard.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="on"><button class="btn block" type="submit">Turn on WireGuard</button></form>
+        </div>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
+
+    <?php if (socks_available()): $socks = socks_login($user); ?>
+    <div class="card connect-card" id="socks">
+      <div class="connect-head"><h3>SOCKS5</h3><?= $socks ? '<span class="status active">● On</span>' : '' ?></div>
+      <p class="muted">For antidetect browsers, bots and tools that ask for host, port, username and password. Not encrypted.</p>
+      <?php if ($socks): ?>
+        <dl class="kv">
+          <dt>Host</dt><dd><?= e($socks['host']) ?></dd>
+          <dt>Port</dt><dd><?= (int) $socks['port'] ?></dd>
+          <dt>Username</dt><dd><?= e($socks['user']) ?></dd>
+        </dl>
+        <div class="linkbox"><input type="text" readonly value="<?= e($socks['line']) ?>" aria-label="host:port:user:pass"><button class="btn small" type="button" data-copy>Copy</button></div>
+        <div class="linkbox"><input type="text" readonly value="<?= e($socks['url']) ?>" aria-label="socks5 link"><button class="btn small" type="button" data-copy>Copy</button></div>
+        <div class="connect-foot">
+          <button class="btn block" type="button" data-copy-text="<?= e($socks['line']) ?>">Copy login</button>
+          <form method="post" action="/socks.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="off"><button class="link-btn" type="submit">Turn off SOCKS5</button></form>
+        </div>
+      <?php else: ?>
+        <ul class="ticks"><li>One host:port:user:pass line to paste</li><li>Works in GoLogin, AdsPower, Multilogin and bots</li><li>Use the encrypted Veilo link for private browsing</li></ul>
+        <div class="connect-foot">
+          <form method="post" action="/socks.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="on"><button class="btn block" type="submit">Turn on SOCKS5</button></form>
+        </div>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
+
+  </div>
+</section>
+<?php endif; ?>
+
+<?php if ($user['client_email']):
+    $allRoutes = route_rows();
+    $allowed = allowed_route_ids($user);
+    $current = user_route_id($user);
+?>
+<section id="route" style="padding-top:32px">
+  <h2 style="text-align:left; margin-bottom:4px">Exit location</h2>
+  <p class="muted" style="margin:0 0 16px">Choose where your traffic leaves the internet. You can switch any time; it applies instantly, with no need to change anything in your app.</p>
+  <?php if ($current !== null && isset($allRoutes[$current]) && route_suspended($allRoutes[$current])): ?>
+    <div class="flash err"><b class="flash-title">Your location, <?= e($allRoutes[$current]['name']) ?>, is out of order</b><?= e(route_out_of_order_text($allRoutes[$current])) ?> Pick another location below to keep browsing; you can switch back once it's working again.</div>
+  <?php endif; ?>
+  <div class="routes">
+    <?php foreach ($allRoutes as $rid => $r): $ok = in_array($rid, $allowed, true); $on = $rid === $current; $down = route_suspended($r); ?>
+      <form method="post" action="/route.php" class="route<?= $on ? ' on' : '' ?><?= $ok && !$down ? '' : ' locked' ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="route" value="<?= (int) $rid ?>">
+        <div class="route-head">
+          <span class="route-badge"><?= badge_html((string) $r['badge']) ?></span>
+          <b><?= e($r['name']) ?></b>
+        </div>
+        <?php if ($down): ?><span class="pill expired">Out of order</span><?php elseif (route_ip_label($r) !== ''): ?><span class="pill"><?= e(route_ip_label($r)) ?></span><?php endif; ?>
+        <p><?= e($down ? route_out_of_order_text($r) : $r['description']) ?></p>
+        <?php if ($down): ?>
+          <span class="muted" style="font-size:13px"><?= $on ? '● Selected, not working right now' : 'Unavailable for now' ?></span>
+        <?php elseif ($on): ?>
+          <span class="status active">● In use</span>
+        <?php elseif ($ok): ?>
+          <button class="btn small ghost" type="submit">Use this route</button>
+        <?php else: ?>
+          <span class="muted" style="font-size:13px">Not in your plan · <a href="#plans">upgrade</a></span>
+        <?php endif; ?>
+      </form>
+    <?php endforeach; ?>
+  </div>
+</section>
+<?php endif; ?>
+
+
+
 <?php $devices = browser_devices_of((int) $user['id']); $bActive = browser_active($user); ?>
-<section id="browser" style="padding-top:40px">
+<section id="browser" style="padding-top:32px">
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px">
       <h2 style="margin:0; text-align:left">Veilo Browser</h2>
@@ -232,46 +246,35 @@ page_head('My account');
   </div>
 </section>
 
-<?php if ($user['client_email']):
-    $allRoutes = route_rows();
-    $allowed = allowed_route_ids($user);
-    $current = user_route_id($user);
-?>
-<section id="route" style="padding-top:40px">
-  <h2>Exit location</h2>
-  <p class="sub">Choose where your traffic leaves the internet. You can switch any time; it applies instantly, with no need to change anything in your app.</p>
-  <?php if ($current !== null && isset($allRoutes[$current]) && route_suspended($allRoutes[$current])): ?>
-    <div class="flash err"><b class="flash-title">Your location, <?= e($allRoutes[$current]['name']) ?>, is out of order</b><?= e(route_out_of_order_text($allRoutes[$current])) ?> Pick another location below to keep browsing; you can switch back once it's working again.</div>
-  <?php endif; ?>
-  <div class="routes">
-    <?php foreach ($allRoutes as $rid => $r): $ok = in_array($rid, $allowed, true); $on = $rid === $current; $down = route_suspended($r); ?>
-      <form method="post" action="/route.php" class="route<?= $on ? ' on' : '' ?><?= $ok && !$down ? '' : ' locked' ?>">
-        <?= csrf_field() ?>
-        <input type="hidden" name="route" value="<?= (int) $rid ?>">
-        <div class="route-head">
-          <span class="route-badge"><?= badge_html((string) $r['badge']) ?></span>
-          <b><?= e($r['name']) ?></b>
-        </div>
-        <?php if ($down): ?><span class="pill expired">Out of order</span><?php elseif (route_ip_label($r) !== ''): ?><span class="pill"><?= e(route_ip_label($r)) ?></span><?php endif; ?>
-        <p><?= e($down ? route_out_of_order_text($r) : $r['description']) ?></p>
-        <?php if ($down): ?>
-          <span class="muted" style="font-size:13px"><?= $on ? '● Selected, not working right now' : 'Unavailable for now' ?></span>
-        <?php elseif ($on): ?>
-          <span class="status active">● In use</span>
-        <?php elseif ($ok): ?>
-          <button class="btn small ghost" type="submit">Use this route</button>
-        <?php else: ?>
-          <span class="muted" style="font-size:13px">Not in your plan · <a href="#plans">upgrade</a></span>
-        <?php endif; ?>
-      </form>
-    <?php endforeach; ?>
+<?php $wallet = (int) $user['wallet_cents']; $walletTx = wallet_history((int) $user['id'], 8); ?>
+<section id="wallet" style="padding-top:32px">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap">
+      <h2 style="margin:0; text-align:left">Wallet</h2>
+      <span style="font-size:26px; font-weight:800"><?= e(money_cents($wallet)) ?></span>
+    </div>
+    <p class="muted">Top up once with crypto, then buy packages, browser plans, bundles and premium fingerprints in one click, with no new payment each time.</p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap">
+      <?php foreach (WALLET_TOPUPS as $eur): ?>
+        <form method="post" action="/buy.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="plan" value="<?= e(WALLET_PREFIX . $eur) ?>"><button class="btn small<?= $eur === 25 ? '' : ' ghost' ?>" type="submit">+ <?= e(money($eur, plan_currency())) ?></button></form>
+      <?php endforeach; ?>
+    </div>
+    <?php if ($walletTx): ?>
+      <table style="margin-top:16px">
+        <?php foreach ($walletTx as $t): ?>
+          <tr><td class="muted" style="font-size:13px"><?= e(date('j M, H:i', (int) $t['created_at'])) ?></td><td><?= e($t['note']) ?></td>
+            <td style="text-align:right; font-weight:600; color:<?= (int) $t['amount_cents'] >= 0 ? 'var(--ok)' : 'var(--text)' ?>"><?= (int) $t['amount_cents'] >= 0 ? '+' : '−' ?><?= e(money_cents(abs((int) $t['amount_cents']))) ?></td></tr>
+        <?php endforeach; ?>
+      </table>
+    <?php endif; ?>
   </div>
 </section>
-<?php endif; ?>
 
-<section id="plans" style="padding-top:40px">
-  <h2><?= $user['client_email'] ? 'Renew or upgrade' : 'Choose a plan' ?></h2>
-  <p class="sub">A new package adds its data to what you have left, and never shortens your current end date.</p>
+
+
+<section id="plans" style="padding-top:32px">
+  <h2 style="text-align:left; margin-bottom:4px"><?= $user['client_email'] ? 'Renew or upgrade' : 'Choose a plan' ?></h2>
+  <p class="muted" style="margin:0 0 16px">A new package adds its data to what you have left, and never shortens your current end date.</p>
   <?php $grp = array_filter(plans(), static fn ($p) => $p['type'] === 'time'); if ($grp): ?>
   <div class="group-title">Unlimited data</div>
   <div class="plans">
@@ -323,8 +326,13 @@ page_head('My account');
   document.querySelectorAll('[data-qr]').forEach(function (el) {
     if (!window.qrcode) return;
     var q = qrcode(0, 'L'); q.addData(el.getAttribute('data-qr')); q.make();
-    el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
-    el.style.background = '#fff'; el.style.borderRadius = '8px';
+    el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  });
+  document.querySelectorAll('[data-copy-text]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var label = b.textContent;
+      navigator.clipboard.writeText(b.getAttribute('data-copy-text')).then(function () { b.textContent = 'Copied ✓'; setTimeout(function () { b.textContent = label; }, 1500); });
+    });
   });
   document.querySelectorAll('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {
