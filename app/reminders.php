@@ -90,6 +90,7 @@ function run_reminders(?Panel $panel = null): int
         if ($s === null) {
             continue; // not on the panel (deleted there by hand)
         }
+        $s = with_location_usage($s, $u);
         $notices = json_decode((string) ($u['notices'] ?? ''), true) ?: [];
         $due = due_notice($s, $notices, $nowMs);
         if ($due === null) {

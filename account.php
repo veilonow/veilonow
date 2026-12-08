@@ -30,8 +30,9 @@ if (!empty($user['sub_id'])) {
 $nowMs = (int) (microtime(true) * 1000);
 $client = $info['client'] ?? null;
 $expiry = (int) ($client['expiryTime'] ?? 0);
-$total = (int) ($client['totalGB'] ?? 0);
-$used = (int) ($info['usedTraffic'] ?? 0);
+$shown = with_location_usage(['total' => (int) ($client['totalGB'] ?? 0), 'up' => (int) ($info['usedTraffic'] ?? 0)], $user);
+$total = $shown['total'];
+$used = $shown['up'];
 $expired = $client && (($expiry > 0 && $expiry < $nowMs) || ($total > 0 && $used >= $total) || empty($client['enable']));
 $subUrl = subscription_url($user);
 

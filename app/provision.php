@@ -55,12 +55,17 @@ function apply_plan(array $user, array $plan, ?Panel $panel = null): array
         throw new RuntimeException('The free trial is only for new accounts.');
     }
 
+    // Fold browser-location usage into the main client first, so "data left" is the account's.
+    sync_location_usage($user, $panel);
     $current = $panel->clientBySubId((string) $user['sub_id']);
     $fields = renewal_fields($user, $plan, $current ?? [], $nowMs);
     $panel->updateClient((string) $user['client_email'], $fields);
     $panel->resetTraffic((string) $user['client_email']);
-    db()->prepare('UPDATE users SET plan_kind = ? WHERE id = ?')->execute([$plan['type'], $user['id']]);
+    db()->prepare('UPDATE users SET plan_kind = ?, loc_used = 0 WHERE id = ?')->execute([$plan['type'], $user['id']]);
     set_plan_routes((int) $user['id'], $plan);
+    $q = db()->prepare('SELECT * FROM users WHERE id = ?');
+    $q->execute([$user['id']]);
+    sync_location_usage($q->fetch(), $panel);
     return $fields;
 }
 

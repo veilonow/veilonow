@@ -82,6 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Enter how many GB, e.g. 5 or 0.5.');
             }
             $panel = Panel::fromConfig();
+            sync_location_usage($target, $panel);
             $st = panel_client_stats($panel)[$target['client_email']] ?? null;
             if (!$st) {
                 throw new RuntimeException('This customer was not found on the panel.');
@@ -100,6 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $fields['enable'] = true; // the panel switches a customer off when the data runs out
             }
             $panel->updateClient((string) $target['client_email'], $fields);
+            sync_location_usage($target, $panel);
             flash('They now have ' . human_bytes(max(0, $newTotal - $used)) . ' left (' . human_bytes($used) . ' used of ' . human_bytes($newTotal) . ').',
                 'ok', '✓ ' . ($remove ? 'Removed ' . human_bytes($total - $newTotal) . ' from ' : 'Added ' . human_bytes($bytes) . ' to ') . $target['email']);
         } catch (Throwable $e) {
@@ -200,6 +202,7 @@ $nowMs = (int) (microtime(true) * 1000);
     <tr><th>#</th><th>Customer</th><th>Package</th><th style="min-width:170px">Used</th><th>Valid until</th><th>Status</th><th>Route</th></tr>
     <?php foreach ($users as $u):
         $s = $u['client_email'] ? ($usage[$u['client_email']] ?? null) : null;
+        $s = $s ? with_location_usage($s, $u) : null;
         $used = $s ? (int) $s['up'] + (int) $s['down'] : 0;
         $total = $s ? (int) $s['total'] : 0;
         $expiry = $s ? (int) $s['expiryTime'] : 0;

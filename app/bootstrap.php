@@ -21,6 +21,7 @@ require APP_DIR . '/chatbot.php';
 require APP_DIR . '/backup.php';
 require APP_DIR . '/browser.php';
 require APP_DIR . '/bundle.php';
+require APP_DIR . '/locations.php';
 
 /** Cached settings; save_config() passes the new array so later reads in the request see it. */
 function config(?array $saved = null): array
@@ -147,6 +148,7 @@ function db(): PDO
     chat_tables($pdo);
     browser_tables($pdo);
     bundle_tables($pdo);
+    location_tables($pdo);
     seed_packages($pdo);
     seed_routes($pdo);
     migrate_packages_v2($pdo);

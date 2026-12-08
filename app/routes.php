@@ -41,6 +41,28 @@ function route_ip_label(array $r): string
  * Badge as HTML. Flag emojis and two-letter country codes become flag images, because
  * Windows shows flag emojis as plain letters.
  */
+/** "DE" from a badge written as "de" or as the 🇩🇪 flag; "" otherwise. */
+function badge_country(string $badge): string
+{
+    $badge = trim($badge);
+    if (preg_match('/^[A-Za-z]{2}$/', $badge)) {
+        return strtoupper($badge);
+    }
+    $chars = preg_split('//u', $badge, -1, PREG_SPLIT_NO_EMPTY);
+    if (count($chars) !== 2) {
+        return '';
+    }
+    $out = '';
+    foreach ($chars as $c) {
+        $cp = mb_ord($c, 'UTF-8');
+        if ($cp < 0x1F1E6 || $cp > 0x1F1FF) {
+            return '';
+        }
+        $out .= chr(65 + $cp - 0x1F1E6);
+    }
+    return $out;
+}
+
 function badge_html(string $badge): string
 {
     $badge = trim($badge) ?: '🌐';
@@ -123,19 +145,31 @@ function desired_routing(): array
         }
     }
     $users = db()->query('SELECT * FROM users WHERE client_email IS NOT NULL ORDER BY id')->fetchAll();
+    $stickyDone = [];
     foreach ($users as $u) {
-        $rid = user_route_id($u);
-        if ($rid === null || !isset($routes[$rid]) || $routes[$rid]['kind'] !== 'socks') {
-            continue;
+        // The main client follows the account's choice; browser location clients are fixed.
+        $pairs = [[(string) $u['client_email'], user_route_id($u)]];
+        foreach (location_clients_of((int) $u['id']) as $rid => $l) {
+            $pairs[] = [(string) $l['email'], $rid];
         }
-        if (route_is_sticky($routes[$rid])) {
-            $tag = ROUTE_TAG_PREFIX . 'r' . $rid . '-u' . $u['id'];
-            $outbounds[] = route_outbound($routes[$rid], $tag, (int) $u['id']);
-            $rules[] = ['type' => 'field', 'ruleTag' => $tag, 'user' => [$u['client_email']], 'outboundTag' => $tag];
-        } else {
-            $groups[$rid][] = $u['client_email'];
+        foreach ($pairs as [$email, $rid]) {
+            if ($rid === null || !isset($routes[$rid]) || $routes[$rid]['kind'] !== 'socks') {
+                continue;
+            }
+            if (route_is_sticky($routes[$rid])) {
+                $tag = ROUTE_TAG_PREFIX . 'r' . $rid . '-u' . $u['id'];
+                if (!isset($stickyDone[$tag])) {
+                    $outbounds[] = route_outbound($routes[$rid], $tag, (int) $u['id']);
+                    $rules[$tag] = ['type' => 'field', 'ruleTag' => $tag, 'user' => [], 'outboundTag' => $tag];
+                    $stickyDone[$tag] = true;
+                }
+                $rules[$tag]['user'][] = $email;
+            } else {
+                $groups[$rid][] = $email;
+            }
         }
     }
+    $rules = array_values($rules);
     foreach ($groups as $rid => $emails) {
         $tag = ROUTE_TAG_PREFIX . 'r' . $rid;
         $rules[] = ['type' => 'field', 'ruleTag' => $tag, 'user' => $emails, 'outboundTag' => $tag];

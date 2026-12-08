@@ -13,6 +13,7 @@ try {
     }
     analytics_purge();
     chat_purge();
+    echo 'Browser locations synced: ' . sync_all_locations() . PHP_EOL;
     echo 'Reminders sent: ' . run_reminders() . PHP_EOL;
 } catch (Throwable $e) {
     @file_put_contents(DATA_DIR . '/reminders-last.txt', date('j M Y H:i') . ' — failed: ' . $e->getMessage());

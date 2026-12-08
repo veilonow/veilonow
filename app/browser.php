@@ -299,12 +299,14 @@ function browser_devices_of(int $userId): array
 }
 
 /**
- * The account's Veilo VPN connections as vless:// links, read from its panel subscription
- * on the server side so the app works even where the subscription port is blocked.
+ * One vless:// link per exit location the account's package allows, each on its own panel
+ * client so browser profiles can use different locations at once. The links are built from
+ * the account's subscription (read on the server, so blocked subscription ports don't matter)
+ * with the location client's id swapped in.
  */
 function browser_veilo_links(array $user): array
 {
-    $out = ['links' => [], 'active' => false, 'buy_url' => site_url('/#pricing'), 'manage_url' => site_url('/account.php#route')];
+    $out = ['links' => [], 'active' => false, 'buy_url' => site_url('/#pricing'), 'manage_url' => site_url('/account.php')];
     $url = subscription_url($user);
     if (!$url) {
         return $out;
@@ -316,24 +318,41 @@ function browser_veilo_links(array $user): array
         return $out;
     }
     $text = base64_decode(trim($raw), true);
-    foreach (preg_split('/\r?\n/', $text !== false ? $text : $raw) as $line) {
-        $line = trim($line);
-        if (str_starts_with($line, 'vless://')) {
-            $out['links'][] = $line;
-        }
+    $templates = array_values(array_filter(array_map('trim', preg_split('/\r?\n/', $text !== false ? $text : $raw)),
+        static fn ($l) => str_starts_with($l, 'vless://')));
+    if (!$templates) {
+        return $out;
     }
     try {
-        $info = Panel::fromConfig()->clientBySubId((string) $user['sub_id']);
-        if (!$info) {
-            throw new RuntimeException('panel unavailable');
-        }
-        $c = $info['client'];
+        $panel = Panel::fromConfig();
+        ensure_location_clients($user, $panel);
+        $stats = panel_client_stats($panel);
+        sync_location_usage($user, $panel, $stats);
+        $c = $stats[(string) $user['client_email']] ?? [];
         $exp = (int) ($c['expiryTime'] ?? 0);
-        $total = (int) ($c['totalGB'] ?? 0);
+        $total = (int) ($c['total'] ?? 0);
         $out['active'] = !empty($c['enable']) && ($exp === 0 || $exp > (int) (microtime(true) * 1000))
-            && ($total === 0 || (int) ($info['usedTraffic'] ?? 0) < $total);
+            && ($total === 0 || (int) ($c['up'] ?? 0) + (int) ($c['down'] ?? 0) < $total);
     } catch (Throwable $e) {
-        $out['active'] = (bool) $out['links'];
+        error_log('Veilo shop: browser locations for user ' . $user['id'] . ' failed: ' . $e->getMessage());
+        $out['error'] = 'Could not prepare your Veilo locations right now. Please try again in a minute.';
+        return $out;
+    }
+    $routes = route_rows();
+    $many = count($templates) > 1;
+    foreach (location_clients_of((int) $user['id']) as $rid => $l) {
+        if (!isset($routes[$rid]) || !in_array($rid, allowed_route_ids($user), true)) {
+            continue;
+        }
+        $r = $routes[$rid];
+        foreach ($templates as $i => $t) {
+            $name = $r['name'] . ($many ? ' #' . ($i + 1) : '');
+            $out['links'][] = [
+                'name' => $name,
+                'country' => badge_country((string) $r['badge']),
+                'link' => relabel_vless($t, $l['uuid'], 'Veilo ' . $name),
+            ];
+        }
     }
     return $out;
 }
