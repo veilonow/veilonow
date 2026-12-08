@@ -89,22 +89,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $new['base_url'] = rtrim($new['base_url'], '/');
     $new['panel_url'] = rtrim($new['panel_url'], '/');
     $new['socks_inbound_id'] = max(0, (int) ($_POST['socks_inbound_id'] ?? 0));
+    $new['wg_inbound_id'] = max(0, (int) ($_POST['wg_inbound_id'] ?? 0));
     $new['socks_port'] = 0;
-    if ($new['socks_inbound_id'] > 0) {
+    if ($new['socks_inbound_id'] > 0 || $new['wg_inbound_id'] > 0) {
         try {
-            $found = null;
+            $byId = [];
             foreach ((new Panel($new['panel_url'], $new['panel_token']))->inbounds() as $ib) {
-                if ((int) ($ib['id'] ?? 0) === $new['socks_inbound_id']) {
-                    $found = $ib;
-                }
+                $byId[(int) ($ib['id'] ?? 0)] = $ib;
             }
-            if (!$found || ($found['protocol'] ?? '') !== 'mixed') {
+            $socksIb = $byId[$new['socks_inbound_id']] ?? null;
+            if ($new['socks_inbound_id'] > 0 && ($socksIb['protocol'] ?? '') !== 'mixed') {
                 $errors[] = 'The SOCKS5 inbound must be a "mixed" inbound on the panel.';
-            } else {
-                $new['socks_port'] = (int) $found['port'];
+            } elseif ($socksIb) {
+                $new['socks_port'] = (int) $socksIb['port'];
+            }
+            if ($new['wg_inbound_id'] > 0 && ($byId[$new['wg_inbound_id']]['protocol'] ?? '') !== 'wireguard') {
+                $errors[] = 'The WireGuard inbound must be a "wireguard" inbound on the panel.';
             }
         } catch (Throwable $e) {
-            $errors[] = 'Couldn\'t check the SOCKS5 inbound on the panel: ' . $e->getMessage();
+            $errors[] = 'Couldn\'t check the inbounds on the panel: ' . $e->getMessage();
         }
     }
     if (!$errors) {
@@ -192,6 +195,7 @@ if (!$firstRun) {
     <?php field('sub_base', 'Subscription address', $cfg['sub_base'], 'url', 'Your panel\'s Reverse Proxy URI, e.g. https://vpn.example.com:2096/0zmjkh2whtkrws8a/'); ?>
     <?php field('socks_inbound_id', 'SOCKS5 inbound ID (optional)', (string) ($cfg['socks_inbound_id'] ?? ''), 'text', 'A "mixed" inbound on the panel. When set, customers can turn on a SOCKS5 login for their own tools on their account page. Leave blank to hide it.'); ?>
     <?php field('socks_host', 'SOCKS5 address shown to customers', (string) ($cfg['socks_host'] ?? ''), 'text', 'Leave blank to use the panel\'s host name, e.g. vpn.veilonow.io.'); ?>
+    <?php field('wg_inbound_id', 'WireGuard inbound ID (optional)', (string) ($cfg['wg_inbound_id'] ?? ''), 'text', 'A "wireguard" inbound on the panel. When set, customers can turn on WireGuard for the official WireGuard app on their account page. Leave blank to hide it.'); ?>
     <?php field('flow', 'Flow', $cfg['flow'], 'text', 'xtls-rprx-vision for VLESS + Reality. Leave blank for other protocols.'); ?>
     <?php field('limit_ip', 'Max devices (IPs) per customer, 0 = no limit', (string) $cfg['limit_ip'], 'text', 'Only enforced when Fail2ban/IP Limit is enabled on the server.'); ?>
 

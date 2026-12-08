@@ -125,6 +125,23 @@ page_head('My account');
           <form method="post" action="/socks.php" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="action" value="on"><button class="btn small" type="submit">Turn on SOCKS5</button></form>
         <?php endif; ?>
       <?php endif; ?>
+
+      <?php if (wireguard_available()): ?>
+        <h3 id="wireguard" style="margin:26px 0 4px">WireGuard</h3>
+        <?php if (!empty($user['wg_on']) && (string) $user['wg_conf'] !== ''): ?>
+          <p class="muted" style="margin:0">For the official WireGuard app. It uses the same data and the same exit location as your link above.</p>
+          <div data-qr="<?= e($user['wg_conf']) ?>" style="max-width:220px; margin:12px 0"></div>
+          <p class="muted" style="font-size:13px; margin:0">In the WireGuard app: <b>+</b> → <b>Scan from QR code</b>, or download the file and import it.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px">
+            <a class="btn small" href="/wireguard.php?download=1">Download veilo.conf</a>
+            <form method="post" action="/wireguard.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="off"><button class="btn small ghost" type="submit">Turn off WireGuard</button></form>
+          </div>
+          <p class="muted" style="font-size:13px; margin:6px 0 0">⚠ Some networks (hotels, offices, some countries) block WireGuard. If it won't connect there, use your link above.</p>
+        <?php else: ?>
+          <p class="muted" style="margin:0">Prefer the official <b>WireGuard</b> app? Turn it on to get a config file and QR code. It shares your data and exit location. Easier to block than your link above on restricted networks.</p>
+          <form method="post" action="/wireguard.php" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="action" value="on"><button class="btn small" type="submit">Turn on WireGuard</button></form>
+        <?php endif; ?>
+      <?php endif; ?>
     <?php endif; ?>
   </div>
 
@@ -293,6 +310,12 @@ page_head('My account');
     var q = qrcode(0, 'M'); q.addData(box.getAttribute('data-text')); q.make();
     box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
   }
+  document.querySelectorAll('[data-qr]').forEach(function (el) {
+    if (!window.qrcode) return;
+    var q = qrcode(0, 'L'); q.addData(el.getAttribute('data-qr')); q.make();
+    el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    el.style.background = '#fff'; el.style.borderRadius = '8px';
+  });
   document.querySelectorAll('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {
       var input = b.parentNode.querySelector('input');

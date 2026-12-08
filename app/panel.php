@@ -136,6 +136,12 @@ final class Panel
         $this->call('POST', '/panel/api/clients/' . rawurlencode($email) . '/attach', ['inboundIds' => array_values($inboundIds)]);
     }
 
+    /** @return string[] share links of every inbound the client is attached to */
+    public function clientLinks(string $email): array
+    {
+        return array_map('strval', (array) $this->call('GET', '/panel/api/clients/links/' . rawurlencode($email)));
+    }
+
     /** @param int[] $inboundIds */
     public function detachClient(string $email, array $inboundIds): void
     {
