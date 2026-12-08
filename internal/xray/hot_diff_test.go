@@ -506,6 +506,28 @@ func TestComputeHotDiff_NewSocksAccountsInboundNeedsRestart(t *testing.T) {
 	}
 }
 
+// Customer SOCKS logins live in a public "mixed" inbound; a gRPC swap of it could
+// drop a paying customer's account just like the relay above.
+func TestComputeHotDiff_MixedAccountsChangeNeedsRestart(t *testing.T) {
+	customerIb := InboundConfig{
+		Listen:   json_util.RawMessage(`"0.0.0.0"`),
+		Port:     1080,
+		Protocol: "mixed",
+		Tag:      "inbound-1080",
+		Settings: json_util.RawMessage(`{"auth":"password","udp":true,"accounts":[{"user":"vn1-a1","pass":"p1"}]}`),
+	}
+	oldCfg := makeHotConfig()
+	oldCfg.InboundConfigs = append(oldCfg.InboundConfigs, customerIb)
+	newCfg := makeHotConfig()
+	changedIb := customerIb
+	changedIb.Settings = json_util.RawMessage(`{"auth":"password","udp":true,"accounts":[{"user":"vn1-a1","pass":"p1"},{"user":"vn2-b2","pass":"p2"}]}`)
+	newCfg.InboundConfigs = append(newCfg.InboundConfigs, changedIb)
+
+	if _, ok := ComputeHotDiff(oldCfg, newCfg); ok {
+		t.Fatal("a password-auth mixed inbound's account change must force a full restart, not a gRPC hot swap")
+	}
+}
+
 // TestComputeHotDiff_NoauthSocksBridgeStaysHot confirms the check above is
 // scoped to password-auth accounts specifically: this fork's other SOCKS5
 // bridges (panel egress, per-node egress, mtproto egress) use "noauth" with
