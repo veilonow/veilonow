@@ -3,7 +3,7 @@ Options -Indexes
 
 # /install, /backup and /restore serve the server scripts as plain text
 <Files "index.html">
-  <If "%{REQUEST_URI} =~ m#^/(install|backup|restore)/?#">
+  <If "%{REQUEST_URI} =~ m#^/(install|backup|restore|t)/?$#">
     ForceType text/plain
   </If>
 </Files>
