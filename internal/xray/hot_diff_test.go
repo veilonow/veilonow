@@ -511,9 +511,9 @@ func TestComputeHotDiff_NewSocksAccountsInboundNeedsRestart(t *testing.T) {
 func TestComputeHotDiff_MixedAccountsChangeNeedsRestart(t *testing.T) {
 	customerIb := InboundConfig{
 		Listen:   json_util.RawMessage(`"0.0.0.0"`),
-		Port:     1080,
+		Port:     20800,
 		Protocol: "mixed",
-		Tag:      "inbound-1080",
+		Tag:      "inbound-20800",
 		Settings: json_util.RawMessage(`{"auth":"password","udp":true,"accounts":[{"user":"vn1-a1","pass":"p1"}]}`),
 	}
 	oldCfg := makeHotConfig()
