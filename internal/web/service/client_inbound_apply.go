@@ -897,7 +897,7 @@ func (s *ClientService) updateInboundClient(inboundSvc *InboundService, data *mo
 
 	newClientId := ""
 	switch oldInbound.Protocol {
-	case "trojan", "masque":
+	case "trojan", "masque", "mixed":
 		newClientId = clients[0].Password
 	case "shadowsocks":
 		newClientId = clients[0].Email
