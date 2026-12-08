@@ -121,6 +121,21 @@ function migrate_packages_v2(PDO $pdo): void
     $pdo->commit();
 }
 
+/** Proxy trial raised to match the 3-day browser trial (owner's decision, Dec 2026). */
+function migrate_trial_v2(PDO $pdo): void
+{
+    if ($pdo->query("SELECT 1 FROM meta WHERE k = 'trial_v2'")->fetchColumn()) {
+        return;
+    }
+    if (is_configured()) {
+        $cfg = config();
+        $cfg['trial_days'] = 3;
+        $cfg['trial_gb'] = 0.5;
+        save_config($cfg);
+    }
+    $pdo->exec("INSERT INTO meta(k, v) VALUES ('trial_v2', '1')");
+}
+
 /** Lite VPN (direct route only) is withdrawn; kept as a disabled row for its old orders. */
 function migrate_packages_v3(PDO $pdo): void
 {

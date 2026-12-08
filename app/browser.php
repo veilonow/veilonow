@@ -164,7 +164,7 @@ function email_browser_active(array $user, array $fields, ?array $order): void
     }
     $paras = [
         $order ? 'We received your payment and your Veilo Browser subscription is active.'
-               : 'Your Veilo Browser free trial is active.',
+               : 'Your Veilo Browser free trial is active.' . (!empty($user['client_email']) ? ' In the app, open Proxies and click "Veilo proxies" to add your Veilo connection.' : ''),
         'Open Veilo Browser and sign in with this email and your account password. If the app is already open, it picks up the change within a few minutes, or right away from Settings > Account > Refresh.',
     ];
     mail_template((string) $user['email'],
@@ -268,11 +268,20 @@ function browser_open_session(array $user, string $deviceId, string $name): stri
     return $token;
 }
 
-/** Starts the one-time trial the first time an account signs in to the app. */
+/**
+ * First sign-in to the app starts the browser trial, and the proxy trial too when the
+ * account never had a VPN client, so "Veilo proxies" works in the app straight away.
+ */
 function browser_maybe_start_trial(array $user): array
 {
     if ((int) $user['browser_trial_used'] || browser_active($user)) {
         return $user;
+    }
+    if (empty($user['client_email']) && !$user['trial_used']) {
+        start_proxy_trial($user);
+        $q = db()->prepare('SELECT * FROM users WHERE id = ?');
+        $q->execute([$user['id']]);
+        $user = $q->fetch();
     }
     $fields = apply_browser_plan($user, browser_trial());
     db()->prepare('UPDATE users SET browser_trial_used = 1 WHERE id = ?')->execute([$user['id']]);

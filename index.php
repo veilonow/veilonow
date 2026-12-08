@@ -95,7 +95,7 @@ page_head(cfg('site_name', 'Veilo') . ' — antidetect browser and private proxi
   </div>
   <?php endforeach; ?>
   <div class="trial-box">
-    <div><b>Try before you pay.</b> Browser: <?= (int) $bTrial['days'] ?> days with <?= (int) $bTrial['profiles'] ?> profiles, starts on your first sign-in to the app.<?= $trial['enabled'] ? ' Proxies: ' . e($trial['note']) . '.' : '' ?></div>
+    <div><b>Try before you pay.</b> Browser: <?= (int) $bTrial['days'] ?> days with <?= (int) $bTrial['profiles'] ?> profiles<?= $trial['enabled'] ? ', plus Veilo proxies for ' . e($trial['note']) . ' so you can try them together' : '' ?>. Starts on your first sign-in to the app<?= $trial['enabled'] ? '; proxies alone can also be tried from your account page' : '' ?>.</div>
     <?php if (!$user): ?><a class="btn small" href="/signup.php">Create free account</a><?php else: ?><a class="btn small" href="/account.php">My account</a><?php endif; ?>
   </div>
 </section>

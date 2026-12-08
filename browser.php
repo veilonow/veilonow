@@ -13,7 +13,7 @@ page_head('Veilo Browser — antidetect browser', 'Antidetect browser with a sep
     <a class="btn" href="#download">Download for Windows</a>
     <a class="btn ghost" href="#pricing">See plans</a>
   </div>
-  <p class="trust">Free <?= (int) $trial['days'] ?>-day trial with <?= (int) $trial['profiles'] ?> profiles · starts when you first sign in to the app</p>
+  <p class="trust">Free <?= (int) $trial['days'] ?>-day trial with <?= (int) $trial['profiles'] ?> profiles<?= trial_plan()['enabled'] ? ' and Veilo proxies (' . e(trial_plan()['note']) . ')' : '' ?> · starts when you first sign in to the app</p>
 </div>
 
 <section>

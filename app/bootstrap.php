@@ -22,10 +22,13 @@ require APP_DIR . '/backup.php';
 require APP_DIR . '/browser.php';
 require APP_DIR . '/bundle.php';
 
-function config(): array
+/** Cached settings; save_config() passes the new array so later reads in the request see it. */
+function config(?array $saved = null): array
 {
     static $cfg = null;
-    if ($cfg === null) {
+    if ($saved !== null) {
+        $cfg = $saved;
+    } elseif ($cfg === null) {
         $cfg = is_file(CONFIG_FILE) ? (require CONFIG_FILE) : [];
     }
     return $cfg;
@@ -54,6 +57,7 @@ function save_config(array $cfg): void
     if (function_exists('opcache_invalidate')) {
         opcache_invalidate(CONFIG_FILE, true);
     }
+    config($cfg);
 }
 
 function db(): PDO
@@ -147,6 +151,7 @@ function db(): PDO
     seed_routes($pdo);
     migrate_packages_v2($pdo);
     migrate_packages_v3($pdo);
+    migrate_trial_v2($pdo);
     $pdo->exec('CREATE TABLE IF NOT EXISTS hits (kind TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)');
     $pdo->exec('CREATE INDEX IF NOT EXISTS hits_idx ON hits(kind, ip, at)');
     return $pdo;
