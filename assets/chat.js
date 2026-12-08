@@ -41,7 +41,7 @@
     state.msgs.forEach(function (m) { bubble(m.r, m.c); });
     chips.style.display = state.msgs.length ? 'none' : '';
   }
-  ['How does the free trial work?', 'Which location should I pick?', 'How do I pay?', 'Will it work on my phone?'].forEach(function (q) {
+  ['What is an antidetect browser?', 'Browser, proxies or a bundle?', 'How does the free trial work?', 'How do I pay?'].forEach(function (q) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = function () { send(q); }; chips.appendChild(b);
   });
   function setOpen(open) {

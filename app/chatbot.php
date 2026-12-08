@@ -42,9 +42,12 @@ function chat_greeting(string $path, bool $loggedIn): array
     $trial = trial_plan()['enabled'];
     [$text, $chips] = match (true) {
         $path === '/download.php' => ['Hi 👋 Not sure which app to install? Tell me your device and I’ll walk you through it.', ['I have an iPhone', 'I have Android', 'I use Windows']],
-        $path === '/account.php' || $loggedIn => ['Hi 👋 Need help connecting or choosing a location? I’m here.', ['How do I connect?', 'Which location should I pick?']],
+        $path === '/browser.php' => ['Hi 👋 Questions about Veilo Browser? I can explain profiles, fingerprints and the free trial.', ['How does the free trial work?', 'Which plan do I need?', 'Can I use my own proxies?']],
+        $path === '/fingerprints.php' => ['Hi 👋 Not sure which premium fingerprint to pick? Tell me what you use the profiles for.', ['How do I get them into the app?', 'How does the wallet work?']],
+        $path === '/proxies.php' => ['Hi 👋 Questions about Veilo Proxies? I can help you pick a location or a package.', ['Which location should I pick?', 'Why VLESS instead of a regular VPN?']],
+        $path === '/account.php' || $loggedIn => ['Hi 👋 Need help with the browser, your proxies or your wallet? I’m here.', ['How do I sign in to Veilo Browser?', 'How do I top up my wallet?', 'How do I connect the proxies?']],
         $path === '/signup.php' => ['Hi 👋 Any questions before you sign up? ' . ($trial ? 'The trial is free, no card needed.' : ''), ['How does the free trial work?', 'How do I pay?']],
-        default => ["Hi 👋 Questions about $site? I can help you pick a location" . ($trial ? ' or start your free trial.' : '.'), ['How does the free trial work?', 'Why VLESS instead of a regular VPN?']],
+        default => ["Hi 👋 Questions about Veilo Browser or Veilo Proxies? I can help you choose" . ($trial ? ' or start your free trial.' : '.'), ['What is an antidetect browser?', 'Browser, proxies or a bundle?', 'How does the free trial work?']],
     };
     return [$custom !== '' ? $custom : $text, $chips];
 }
@@ -87,6 +90,8 @@ function chat_system_prompt(): string
         . "- $trialText\n"
         . "- Packages (data adds to what is left when you buy again; the end date is never shortened):\n" . implode("\n", $lines) . "\n"
         . "- Exit locations the customer can switch between at any time on their account page (applies instantly; reconnect the app if a site still shows the old location):\n" . implode("\n", $routes) . "\n"
+        . "- Fingerprints: Veilo Browser includes free device presets (Windows 10/11 with Chrome, Edge, Opera or Vivaldi, many Mac models, Linux). Premium fingerprints are real Windows computers with their own graphics card, CPU and Windows version, " . "from " . money_cents((int) (min(array_column(premium_catalog(), 'price_cents') ?: [100]))) . " each or a whole category at once, at [Premium fingerprints](/fingerprints.php). In the app: Fingerprints page, then Get my premium fingerprints.\n"
+        . "- Wallet: customers can top up a balance with crypto on their [account page](/account.php#wallet) and pay for packages, browser plans, bundles and premium fingerprints in one click.\n"
         . "- Payment: cryptocurrency only (BTC, USDT, ETH, LTC and many more) through NOWPayments. No cards or PayPal. The plan activates automatically once the payment confirms, usually within minutes.\n"
         . "- Refunds: try the free trial first; crypto payments can't be reversed so purchases are generally final, but support helps if something doesn't work.\n"
         . "- A subscription is for the customer's own devices; it must not be shared with other people.\n"
