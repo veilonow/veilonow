@@ -151,6 +151,9 @@ function admin_nav(string $active): void
     foreach ($links as $href => $label) {
         echo '<a class="btn small ' . ($href === $active ? '' : 'ghost') . '" href="' . e($href) . '">' . e($label) . '</a>';
     }
+    if (($panel = (string) cfg('panel_url', '')) !== '') {
+        echo '<a class="btn small ghost" href="' . e($panel . '/') . '" target="_blank" rel="noopener noreferrer">VPN panel ↗</a>';
+    }
     echo '<form method="post" action="/admin.php" style="margin:0">' . csrf_field()
         . '<input type="hidden" name="action" value="logout"><button class="btn small ghost" type="submit">Log out</button></form>';
     echo '</div>';
