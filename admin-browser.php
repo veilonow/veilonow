@@ -35,6 +35,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         db()->prepare('UPDATE premium_fps SET price_cents = ?, enabled = ? WHERE id = ?')
             ->execute([max(1, cents($num('price', 1))), empty($_POST['enabled']) ? 0 : 1, $id]);
         flash('Premium fingerprint saved.');
+    } elseif ($action === 'signout' && $id) {
+        db()->prepare('DELETE FROM browser_devices WHERE id = ?')->execute([$id]);
+        flash('That computer is signed out of Veilo Browser and needs the password to sign in again.');
+        redirect('/admin-browser.php?user=' . (int) ($_POST['user'] ?? 0));
     } elseif ($action === 'trial') {
         $cfg = config();
         $cfg['browser_trial_days'] = max(1, (int) $num('days', 3));
@@ -42,7 +46,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         save_config($cfg);
         flash('Browser trial saved.');
     }
-    redirect('/admin-browser.php');
+    redirect('/admin-browser.php?tab=settings');
+}
+
+$tab = ($_GET['tab'] ?? '') === 'settings' ? 'settings' : 'customers';
+$detail = null;
+if (isset($_GET['user'])) {
+    $q = db()->prepare('SELECT * FROM users WHERE id = ?');
+    $q->execute([(int) $_GET['user']]);
+    $detail = $q->fetch() ?: null;
 }
 
 $plans = db()->query('SELECT * FROM browser_plans ORDER BY sort, id')->fetchAll();
@@ -67,6 +79,16 @@ page_head('Browser');
 <div class="stats-row">
   <?php foreach ($stats as $label => $v): ?><div class="card"><b style="font-size:22px"><?= e((string) $v) ?></b><div class="muted"><?= e($label) ?></div></div><?php endforeach; ?>
 </div>
+
+<div class="tabs" style="display:flex; gap:8px; margin:6px 0 18px">
+  <a class="btn small<?= $tab === 'customers' ? '' : ' ghost' ?>" href="/admin-browser.php">Customers</a>
+  <a class="btn small<?= $tab === 'settings' ? '' : ' ghost' ?>" href="/admin-browser.php?tab=settings">Plans &amp; prices</a>
+</div>
+
+<?php if ($tab === 'customers' && $detail): require __DIR__ . '/app/admin_browser_customer.php'; ?>
+<?php elseif ($tab === 'customers'): require __DIR__ . '/app/admin_browser_customers.php'; ?>
+<?php else: ?>
+
 
 <h2 style="text-align:left; font-size:22px; margin-top:26px">Browser plans</h2>
 <div class="card" style="overflow-x:auto">
@@ -138,4 +160,5 @@ page_head('Browser');
     <?php endforeach; ?>
   </table>
 </div>
+<?php endif; ?>
 <?php page_foot();

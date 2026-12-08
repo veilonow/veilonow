@@ -157,7 +157,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         unset($_SESSION['admin']);
         redirect('/');
     }
-    redirect('/admin.php');
+    $back = (string) ($_POST['back'] ?? '');
+    redirect(str_starts_with($back, '/admin-browser.php') ? $back : '/admin.php');
 }
 
 $stats = db()->query("SELECT
