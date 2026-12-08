@@ -26,23 +26,22 @@ page_head('Veilo Browser — antidetect browser', 'Antidetect browser with a sep
   </div>
 </section>
 
+<section>
+  <h2>Better with Veilo Proxies</h2>
+  <p class="sub">One account for both. In the app, <b>Proxies → Veilo proxies</b> adds your Veilo connection, ready to attach to any profile.</p>
+  <div class="grid">
+    <div class="card"><h3>No proxy setup</h3><p>No hosts, ports or passwords to copy. The app fetches your connection from your account and keeps it up to date.</p></div>
+    <div class="card"><h3>Encrypted end to end</h3><p>VLESS Reality runs inside the app, so even the path from your computer to the exit is private and looks like normal HTTPS.</p></div>
+    <div class="card"><h3>Matching identity</h3><p>Timezone and language follow the exit location automatically, so each profile looks consistent.</p></div>
+  </div>
+  <p class="center" style="margin-top:18px"><a class="btn ghost" href="/proxies.php#pricing">See proxy packages</a></p>
+</section>
+
 <section id="pricing">
   <h2>Plans</h2>
   <p class="sub">Paid monthly in crypto. Buying again adds 30 days to your current end date.</p>
   <div class="plans">
-    <?php foreach (browser_plans() as $code => $p): ?>
-      <div class="plan<?= $p['popular'] ? ' popular' : '' ?>">
-        <?php if ($p['popular']): ?><span class="tag">Most popular</span><?php endif; ?>
-        <h3><?= e($p['short']) ?></h3>
-        <div class="price"><?= e(money($p['price'], plan_currency())) ?><span class="muted" style="font-size:15px"> / <?= (int) $p['days'] ?> days</span></div>
-        <p class="note"><?= e($p['note']) ?></p>
-        <form method="post" action="/buy.php">
-          <?= csrf_field() ?>
-          <input type="hidden" name="plan" value="<?= e($code) ?>">
-          <button class="btn<?= $p['popular'] ? '' : ' ghost' ?>" type="submit"><?= $user ? 'Buy now' : 'Get started' ?></button>
-        </form>
-      </div>
-    <?php endforeach; ?>
+    <?php foreach (browser_plans() as $code => $p) { browser_plan_card($code, $p, (bool) $user); } ?>
   </div>
 </section>
 

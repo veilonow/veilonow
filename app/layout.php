@@ -44,8 +44,9 @@ function toggleTheme() {
     <a class="brand" href="/"><img src="/assets/logo.svg" alt=""><?= e($site) ?></a>
     <nav>
       <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Light / dark" aria-label="Switch light or dark mode"></button>
-      <a href="/#pricing">Pricing</a>
       <a href="/browser.php">Browser</a>
+      <a href="/proxies.php">Proxies</a>
+      <a href="/#pricing">Pricing</a>
       <a href="/download.php">Download</a>
       <a href="/#faq">FAQ</a>
       <?php if ($user): ?>
@@ -103,6 +104,23 @@ function plan_card(string $id, array $p, bool $loggedIn): void
         <?= csrf_field() ?>
         <input type="hidden" name="plan" value="<?= e($id) ?>">
         <button class="btn<?= !empty($p['popular']) ? '' : ' ghost' ?>" type="submit"><?= $loggedIn ? 'Buy now' : 'Get started' ?></button>
+      </form>
+    </div>
+<?php
+}
+
+function browser_plan_card(string $code, array $p, bool $loggedIn): void
+{
+    ?>
+    <div class="plan<?= $p['popular'] ? ' popular' : '' ?>">
+      <?php if ($p['popular']): ?><span class="tag">Most popular</span><?php endif; ?>
+      <h3><?= e($p['short']) ?></h3>
+      <div class="price"><?= e(money($p['price'], plan_currency())) ?><span class="per"> / <?= (int) $p['days'] ?> days</span></div>
+      <p class="note"><?= e($p['note']) ?></p>
+      <form method="post" action="/buy.php">
+        <?= csrf_field() ?>
+        <input type="hidden" name="plan" value="<?= e($code) ?>">
+        <button class="btn<?= $p['popular'] ? '' : ' ghost' ?>" type="submit"><?= $loggedIn ? 'Buy now' : 'Get started' ?></button>
       </form>
     </div>
 <?php

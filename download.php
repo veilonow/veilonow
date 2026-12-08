@@ -29,10 +29,24 @@ $platforms = [
     ]],
 ];
 
-page_head('Download the apps', 'Free apps for iPhone, Android, Windows, macOS and Linux that connect to your VPN with VLESS Reality.');
+page_head('Downloads', 'Veilo Browser for Windows, and free apps for iPhone, Android, Windows, macOS and Linux that connect to Veilo Proxies.');
+$browserDownload = (string) cfg('browser_download_url', 'https://github.com/veilonow/browser/releases/latest');
 ?>
 <section style="padding-top:30px">
-  <h1 style="text-align:center; font-size:clamp(30px,5vw,44px); margin:10px 0">Download the app</h1>
+  <h1 style="text-align:center; font-size:clamp(30px,5vw,44px); margin:10px 0">Downloads</h1>
+
+  <div class="card" id="browser" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; margin:22px 0 40px">
+    <div>
+      <h3 style="font-size:20px">Veilo Browser <span class="pill paid">Windows 10 / 11</span></h3>
+      <p>The antidetect browser. Sign in with your Veilo account; your Veilo proxies are one click away inside the app.</p>
+    </div>
+    <div class="app-links">
+      <a class="btn" href="<?= e($browserDownload) ?>" data-track="Download Veilo Browser">Download Veilo Browser</a>
+      <a class="btn ghost" href="/browser.php">Learn more</a>
+    </div>
+  </div>
+
+  <h2>Apps for Veilo Proxies</h2>
   <p class="sub">Free apps for every device. Install one, then add your personal link from your account page.</p>
 
   <div class="os-tabs" role="tablist">
