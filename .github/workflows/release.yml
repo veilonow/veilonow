@@ -390,16 +390,14 @@ jobs:
 
           Automated per-commit build from main. Not a stable release."
 
-          # Force-move the dev-latest tag to this commit so the release tracks it.
+          # Immutable releases can't be edited, only deleted, so replace it: delete,
+          # retag, then upload to a draft and publish it once every asset is in.
+          if gh release view dev-latest >/dev/null 2>&1; then
+            retry gh release delete dev-latest --yes --cleanup-tag
+          fi
           git tag -f dev-latest "${COMMIT}"
           retry git push -f origin refs/tags/dev-latest
-
-          # The release exists on every run but the first; edit-first avoids an
-          # existence probe that can 503 and mis-route into create (422).
-          if ! retry gh release edit dev-latest --prerelease --latest=false \
-              --title "Dev build ${short}" --notes "${notes}"; then
-            retry gh release create dev-latest --prerelease --latest=false \
-              --target "${COMMIT}" --title "Dev build ${short}" --notes "${notes}"
-          fi
-
-          retry gh release upload dev-latest dev-artifacts/*.tar.gz dev-artifacts/*.zip dev-artifacts/*.sha256 --clobber
+          retry gh release create dev-latest --draft --prerelease --latest=false \
+            --verify-tag --title "Dev build ${short}" --notes "${notes}" \
+            dev-artifacts/*.tar.gz dev-artifacts/*.zip dev-artifacts/*.sha256
+          retry gh release edit dev-latest --draft=false --prerelease --latest=false
