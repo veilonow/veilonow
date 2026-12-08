@@ -5,11 +5,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 require_csrf();
 $planId = (string) ($_POST['plan'] ?? '');
-$browserPlan = browser_plan($planId);
-$p = $browserPlan && $browserPlan['enabled'] ? $browserPlan : plan_for_sale($planId);
+$p = sellable_plan($planId);
 if (!$p) {
     flash('Please pick a plan.', 'err');
-    redirect($browserPlan ? '/browser.php#pricing' : '/#pricing');
+    redirect('/#pricing');
 }
 $user = current_user();
 if (!$user) {

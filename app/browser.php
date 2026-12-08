@@ -94,10 +94,17 @@ function browser_plan(string $code): ?array
     return $r ? browser_row_to_plan($r) : null;
 }
 
-/** Proxy package or browser plan by code, for order lists and checkout links. */
+/** Bundle, browser plan or proxy package by code, for orders and checkout links. */
 function any_plan(string $code): ?array
 {
-    return browser_plan($code) ?? plan($code);
+    return bundle($code) ?? browser_plan($code) ?? plan($code);
+}
+
+/** Any product that can be bought right now. */
+function sellable_plan(string $code): ?array
+{
+    $p = any_plan($code);
+    return $p && $p['enabled'] ? $p : null;
 }
 
 function browser_trial(): array

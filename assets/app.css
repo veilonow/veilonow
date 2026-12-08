@@ -232,3 +232,5 @@ html:not(.os-js) .os-tabs { display: none; }
 .steps .card { position: relative; padding-top: 50px; }
 .steps .card::before { counter-increment: step; content: counter(step); position: absolute; top: 18px; left: 22px; width: 26px; height: 26px; border-radius: 99px; background: linear-gradient(135deg, #8b7bff, #5b47f5); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
 .faq-group { font-size: 14px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--accent); margin: 26px 0 8px; font-weight: 700; }
+.plan .price .was { font-size: 16px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.plan.bundle .tag { background: linear-gradient(135deg, #34d399, #059669); }

@@ -74,6 +74,12 @@ page_head(cfg('site_name', 'Veilo') . ' — antidetect browser and private proxi
 <section id="pricing">
   <h2>Pricing</h2>
   <p class="sub">Pay in crypto. Buying again extends what you already have.</p>
+  <?php $bundles = bundles(); if ($bundles): ?>
+  <div class="group-title">Bundles · browser + proxies, save <?= e(rtrim(rtrim(number_format(max(array_column($bundles, 'discount')), 1), '0'), '.')) ?>%</div>
+  <div class="plans">
+    <?php foreach ($bundles as $code => $p) { bundle_plan_card($code, $p, (bool) $user); } ?>
+  </div>
+  <?php endif; ?>
   <?php if ($bPlans): ?>
   <div class="group-title">Veilo Browser · monthly</div>
   <div class="plans">

@@ -40,8 +40,7 @@ $orders->execute([$user['id']]);
 $orders = $orders->fetchAll();
 
 $buyCode = (string) ($_GET['buy'] ?? '');
-$buyPlan = browser_plan($buyCode) ?? plan_for_sale($buyCode);
-$buy = $buyPlan && $buyPlan['enabled'] ? $buyCode : '';
+$buy = sellable_plan($buyCode) ? $buyCode : '';
 $paidId = (int) ($_GET['paid'] ?? 0);
 $canTrial = trial_plan()['enabled'] && !$user['trial_used'] && empty($user['client_email']);
 

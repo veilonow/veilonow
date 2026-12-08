@@ -20,6 +20,7 @@ require APP_DIR . '/analytics.php';
 require APP_DIR . '/chatbot.php';
 require APP_DIR . '/backup.php';
 require APP_DIR . '/browser.php';
+require APP_DIR . '/bundle.php';
 
 function config(): array
 {
@@ -141,6 +142,7 @@ function db(): PDO
     analytics_tables($pdo);
     chat_tables($pdo);
     browser_tables($pdo);
+    bundle_tables($pdo);
     seed_packages($pdo);
     seed_routes($pdo);
     migrate_packages_v2($pdo);

@@ -43,6 +43,12 @@ page_head('Veilo Browser — antidetect browser', 'Antidetect browser with a sep
   <div class="plans">
     <?php foreach (browser_plans() as $code => $p) { browser_plan_card($code, $p, (bool) $user); } ?>
   </div>
+  <?php $bundles = bundles(); if ($bundles): ?>
+  <div class="group-title">Bundle with Veilo Proxies and save</div>
+  <div class="plans">
+    <?php foreach ($bundles as $code => $p) { bundle_plan_card($code, $p, (bool) $user); } ?>
+  </div>
+  <?php endif; ?>
 </section>
 
 <section id="download">

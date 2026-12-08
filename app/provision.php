@@ -124,11 +124,15 @@ function fulfil_order(int $orderId): void
         $u = $pdo->prepare('SELECT * FROM users WHERE id = ?');
         $u->execute([$order['user_id']]);
         $user = $u->fetch();
-        $plan = browser_plan((string) $order['plan']) ?? plan((string) $order['plan']);
+        $plan = any_plan((string) $order['plan']);
         if (!$user || !$plan) {
             throw new RuntimeException('Order refers to a missing user or plan.');
         }
-        $fields = ($plan['product'] ?? '') === 'browser' ? apply_browser_plan($user, $plan) : apply_plan($user, $plan);
+        $fields = match ($plan['product'] ?? '') {
+            'bundle' => apply_bundle($user, $plan),
+            'browser' => apply_browser_plan($user, $plan),
+            default => apply_plan($user, $plan),
+        };
         $pdo->prepare('UPDATE orders SET error = NULL WHERE id = ?')->execute([$orderId]);
     } catch (Throwable $e) {
         $pdo->prepare('UPDATE orders SET provisioned_at = NULL, error = ? WHERE id = ?')
@@ -144,14 +148,23 @@ function fulfil_order(int $orderId): void
     $q = $pdo->prepare('SELECT * FROM orders WHERE id = ?');
     $q->execute([$orderId]);
     $order = $q->fetch();
-    $isBrowser = ($plan['product'] ?? '') === 'browser';
-    if ($isBrowser) {
+    $product = $plan['product'] ?? '';
+    if ($product === 'bundle') {
+        email_plan_active($user, $plan['package'], $fields['proxy'], $order);
+        email_browser_active($user, $fields['browser'], $order);
+        $rows = plan_rows($plan['package'], $fields['proxy']);
+        foreach (browser_rows($fields['browser']) as $k => $v) {
+            $rows['Browser ' . lcfirst($k)] = $v;
+        }
+    } elseif ($product === 'browser') {
         email_browser_active($user, $fields, $order);
+        $rows = browser_rows($fields);
     } else {
         email_plan_active($user, $plan, $fields, $order);
+        $rows = plan_rows($plan, $fields);
     }
     email_admin('New sale: ' . $plan['name'] . ' — ' . money((float) $order['amount'], $order['currency']),
-        'You made a sale', ['Order' => '#' . $orderId, 'Customer' => $user['email']] + ($isBrowser ? browser_rows($fields) : plan_rows($plan, $fields))
+        'You made a sale', ['Order' => '#' . $orderId, 'Customer' => $user['email']] + $rows
         + ['Paid' => money((float) $order['amount'], $order['currency']) . ($order['pay_currency'] ? ' in ' . strtoupper((string) $order['pay_currency']) : '')]);
 }
 
