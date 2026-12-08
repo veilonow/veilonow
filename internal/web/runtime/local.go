@@ -403,8 +403,13 @@ func (l *Local) withUserAPIBatch(n int, fn func(api *xray.XrayAPI) []error) []er
 	return errs
 }
 
+// TUIC relay and mixed SOCKS accounts have no live user API; the reconcile rebuilds them.
+func reconcilesUsers(protocol model.Protocol) bool {
+	return protocol == model.TUIC || protocol == model.Mixed
+}
+
 func (l *Local) AddUser(_ context.Context, ib *model.Inbound, userMap map[string]any) error {
-	if ib.Protocol == model.TUIC {
+	if reconcilesUsers(ib.Protocol) {
 		if l.deps.RequestReconcile != nil {
 			l.deps.RequestReconcile()
 		}
@@ -465,7 +470,7 @@ func (l *Local) AddUsers(ctx context.Context, ib *model.Inbound, ops []UserAddOp
 	if len(ops) == 0 {
 		return errs
 	}
-	if ib.Protocol == model.TUIC {
+	if reconcilesUsers(ib.Protocol) {
 		if l.deps.RequestReconcile != nil {
 			l.deps.RequestReconcile()
 		}
@@ -494,7 +499,7 @@ func (l *Local) AddUsers(ctx context.Context, ib *model.Inbound, ops []UserAddOp
 }
 
 func (l *Local) RemoveUser(_ context.Context, ib *model.Inbound, email string) error {
-	if ib.Protocol == model.TUIC {
+	if reconcilesUsers(ib.Protocol) {
 		if l.deps.RequestReconcile != nil {
 			l.deps.RequestReconcile()
 		}
@@ -516,7 +521,7 @@ func (l *Local) RemoveUsers(ctx context.Context, ib *model.Inbound, emails []str
 	if len(emails) == 0 {
 		return errs
 	}
-	if ib.Protocol == model.TUIC {
+	if reconcilesUsers(ib.Protocol) {
 		if l.deps.RequestReconcile != nil {
 			l.deps.RequestReconcile()
 		}

@@ -465,7 +465,7 @@ func InboundUsesTproxy(ib *InboundConfig) bool {
 // full restart here is the same defensive choice already made above for
 // REALITY and TPROXY.
 func inboundUsesSocksAccounts(ib *InboundConfig) bool {
-	if ib == nil || ib.Protocol != "socks" || len(ib.Settings) == 0 {
+	if ib == nil || (ib.Protocol != "socks" && ib.Protocol != "mixed") || len(ib.Settings) == 0 {
 		return false
 	}
 	var settings struct {

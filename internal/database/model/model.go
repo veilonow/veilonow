@@ -426,6 +426,10 @@ func (i *Inbound) GenXrayInboundConfig() *xray.InboundConfig {
 		if converted, ok := MasqueClientsToCore(settings); ok {
 			settings = converted
 		}
+	case Mixed:
+		if converted, ok := MixedClientsToAccounts(settings); ok {
+			settings = converted
+		}
 	}
 	streamSettings := i.StreamSettings
 	if stripped, ok := StripInboundXhttpClientFields(streamSettings); ok {
@@ -589,6 +593,61 @@ func WireguardClientsToPeers(settings string) (string, bool) {
 	}
 	delete(parsed, "clients")
 	parsed["peers"] = peers
+	out, err := json.MarshalIndent(parsed, "", "  ")
+	if err != nil {
+		return settings, false
+	}
+	return string(out), true
+}
+
+// MixedClientsToAccounts turns a SOCKS/HTTP inbound's panel clients into the core's
+// password accounts (user = email); an inbound with no clients key keeps its own auth.
+func MixedClientsToAccounts(settings string) (string, bool) {
+	if settings == "" {
+		return settings, false
+	}
+	var parsed map[string]any
+	if err := json.Unmarshal([]byte(settings), &parsed); err != nil {
+		return settings, false
+	}
+	clients, ok := parsed["clients"].([]any)
+	if !ok {
+		return settings, false
+	}
+	fromClients := make([]any, 0, len(clients))
+	clientUsers := make(map[string]struct{}, len(clients))
+	for _, raw := range clients {
+		cm, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		if enable, ok := cm["enable"].(bool); ok && !enable {
+			continue
+		}
+		email, _ := cm["email"].(string)
+		password, _ := cm["password"].(string)
+		if email == "" || password == "" {
+			continue
+		}
+		clientUsers[email] = struct{}{}
+		fromClients = append(fromClients, map[string]any{"user": email, "pass": password})
+	}
+	accounts := make([]any, 0, len(fromClients))
+	if own, ok := parsed["accounts"].([]any); ok {
+		for _, raw := range own {
+			if am, ok := raw.(map[string]any); ok {
+				if user, _ := am["user"].(string); user != "" {
+					if _, taken := clientUsers[user]; taken {
+						continue
+					}
+				}
+			}
+			accounts = append(accounts, raw)
+		}
+	}
+	parsed["accounts"] = append(accounts, fromClients...)
+	parsed["auth"] = "password"
+	delete(parsed, "clients")
 	out, err := json.MarshalIndent(parsed, "", "  ")
 	if err != nil {
 		return settings, false
