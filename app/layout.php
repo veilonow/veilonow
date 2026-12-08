@@ -100,11 +100,7 @@ function plan_card(string $id, array $p, bool $loggedIn): void
       <div class="price"><?= e(money((float) $p['price'], plan_currency())) ?></div>
       <p class="note"><?= e($p['note']) ?></p>
       <?php $rn = plan_route_names($p); if ($rn !== ''): ?><p class="routes-note"><?= e($rn) ?></p><?php endif; ?>
-      <form method="post" action="/buy.php">
-        <?= csrf_field() ?>
-        <input type="hidden" name="plan" value="<?= e($id) ?>">
-        <button class="btn<?= !empty($p['popular']) ? '' : ' ghost' ?>" type="submit"><?= $loggedIn ? 'Buy now' : 'Get started' ?></button>
-      </form>
+      <?php buy_buttons($id, (float) $p['price'], $loggedIn, !empty($p['popular']), $loggedIn ? 'Buy now' : 'Get started'); ?>
     </div>
 <?php
 }
@@ -117,11 +113,7 @@ function browser_plan_card(string $code, array $p, bool $loggedIn): void
       <h3><?= e($p['short']) ?></h3>
       <div class="price"><?= e(money($p['price'], plan_currency())) ?><span class="per"> / <?= (int) $p['days'] ?> days</span></div>
       <p class="note"><?= e($p['note']) ?></p>
-      <form method="post" action="/buy.php">
-        <?= csrf_field() ?>
-        <input type="hidden" name="plan" value="<?= e($code) ?>">
-        <button class="btn<?= $p['popular'] ? '' : ' ghost' ?>" type="submit"><?= $loggedIn ? 'Buy now' : 'Get started' ?></button>
-      </form>
+      <?php buy_buttons($code, (float) $p['price'], $loggedIn, (bool) $p['popular'], $loggedIn ? 'Buy now' : 'Get started'); ?>
     </div>
 <?php
 }
@@ -148,7 +140,7 @@ function plan_route_names(array $p): string
 
 function admin_nav(string $active): void
 {
-    $links = ['/admin.php' => 'Orders & accounts', '/admin-analytics.php' => 'Analytics', '/admin-chats.php' => 'Chats', '/admin-routes.php' => 'Routes', '/admin-packages.php' => 'Packages', '/admin-backups.php' => 'Backups', '/setup.php' => 'Settings'];
+    $links = ['/admin.php' => 'Orders & accounts', '/admin-analytics.php' => 'Analytics', '/admin-chats.php' => 'Chats', '/admin-routes.php' => 'Routes', '/admin-packages.php' => 'Packages', '/admin-browser.php' => 'Browser', '/admin-backups.php' => 'Backups', '/setup.php' => 'Settings'];
     echo '<div class="admin-nav">';
     foreach ($links as $href => $label) {
         echo '<a class="btn small ' . ($href === $active ? '' : 'ghost') . '" href="' . e($href) . '">' . e($label) . '</a>';

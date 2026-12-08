@@ -97,7 +97,7 @@ function browser_plan(string $code): ?array
 /** Bundle, browser plan or proxy package by code, for orders and checkout links. */
 function any_plan(string $code): ?array
 {
-    return bundle($code) ?? browser_plan($code) ?? plan($code);
+    return wallet_topup($code) ?? bundle($code) ?? browser_plan($code) ?? plan($code);
 }
 
 /** Any product that can be bought right now. */
@@ -235,6 +235,8 @@ function browser_account(array $user): array
         'devices' => (int) $user['browser_devices'],
         'until' => (int) $user['browser_until'],
         'trial_used' => (bool) $user['browser_trial_used'],
+        'wallet_cents' => (int) ($user['wallet_cents'] ?? 0),
+        'premium_url' => site_url('/fingerprints.php'),
         'buy_url' => site_url('/browser.php#pricing'),
     ];
 }

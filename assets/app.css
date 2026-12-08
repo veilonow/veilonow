@@ -234,3 +234,5 @@ html:not(.os-js) .os-tabs { display: none; }
 .faq-group { font-size: 14px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--accent); margin: 26px 0 8px; font-weight: 700; }
 .plan .price .was { font-size: 16px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
 .plan.bundle .tag { background: linear-gradient(135deg, #34d399, #059669); }
+.plan form .wallet-pay { margin-top: 8px; width: 100%; font-size: 13px; }
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }

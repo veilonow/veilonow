@@ -57,7 +57,8 @@ page_head('My account');
 <?php if ($buy): $bp = any_plan($buy); ?>
   <div class="card" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
     <div><b>Continue with <?= e($bp['name']) ?></b> <span class="muted">— <?= e(money((float) $bp['price'], plan_currency())) ?>, <?= e($bp['note']) ?></span></div>
-    <form method="post" action="/buy.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="plan" value="<?= e($buy) ?>"><button class="btn" type="submit">Pay with crypto</button></form>
+    <form method="post" action="/buy.php" style="margin:0; display:flex; gap:8px; flex-wrap:wrap"><?= csrf_field() ?><input type="hidden" name="plan" value="<?= e($buy) ?>"><button class="btn" type="submit">Pay with crypto</button>
+      <?php if (($bp['product'] ?? '') !== 'wallet' && (int) $user['wallet_cents'] >= cents((float) $bp['price'])): ?><button class="btn ghost" type="submit" name="method" value="wallet">Pay from balance</button><?php endif; ?></form>
   </div>
 <?php endif; ?>
 
@@ -128,6 +129,30 @@ page_head('My account');
     </div>
   </div>
 </div>
+
+<?php $wallet = (int) $user['wallet_cents']; $walletTx = wallet_history((int) $user['id'], 8); ?>
+<section id="wallet" style="padding-top:40px">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap">
+      <h2 style="margin:0; text-align:left">Wallet</h2>
+      <span style="font-size:26px; font-weight:800"><?= e(money_cents($wallet)) ?></span>
+    </div>
+    <p class="muted">Top up once with crypto, then buy packages, browser plans, bundles and premium fingerprints in one click, with no new payment each time.</p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap">
+      <?php foreach (WALLET_TOPUPS as $eur): ?>
+        <form method="post" action="/buy.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="plan" value="<?= e(WALLET_PREFIX . $eur) ?>"><button class="btn small<?= $eur === 25 ? '' : ' ghost' ?>" type="submit">+ <?= e(money($eur, plan_currency())) ?></button></form>
+      <?php endforeach; ?>
+    </div>
+    <?php if ($walletTx): ?>
+      <table style="margin-top:16px">
+        <?php foreach ($walletTx as $t): ?>
+          <tr><td class="muted" style="font-size:13px"><?= e(date('j M, H:i', (int) $t['created_at'])) ?></td><td><?= e($t['note']) ?></td>
+            <td style="text-align:right; font-weight:600; color:<?= (int) $t['amount_cents'] >= 0 ? 'var(--ok)' : 'var(--text)' ?>"><?= (int) $t['amount_cents'] >= 0 ? '+' : '−' ?><?= e(money_cents(abs((int) $t['amount_cents']))) ?></td></tr>
+        <?php endforeach; ?>
+      </table>
+    <?php endif; ?>
+  </div>
+</section>
 
 <?php $devices = browser_devices_of((int) $user['id']); $bActive = browser_active($user); ?>
 <section id="browser" style="padding-top:40px">

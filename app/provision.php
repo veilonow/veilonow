@@ -167,6 +167,7 @@ function fulfil_order(int $orderId): void
             throw new RuntimeException('Order refers to a missing user or plan.');
         }
         $fields = match ($plan['product'] ?? '') {
+            'wallet' => ['balance' => wallet_credit((int) $user['id'], cents((float) $order['amount']), 'topup', $plan['name'], $orderId)],
             'bundle' => apply_bundle($user, $plan),
             'browser' => apply_browser_plan($user, $plan),
             default => apply_plan($user, $plan),
@@ -187,7 +188,13 @@ function fulfil_order(int $orderId): void
     $q->execute([$orderId]);
     $order = $q->fetch();
     $product = $plan['product'] ?? '';
-    if ($product === 'bundle') {
+    if ($product === 'wallet') {
+        mail_template((string) $user['email'], 'Your Veilo balance was topped up', 'Balance topped up',
+            ['We received your payment. Use your balance for any package, browser plan, bundle or premium fingerprint, with no new payment needed.'],
+            ['Added' => money((float) $order['amount'], $order['currency']), 'New balance' => money_cents($fields['balance'])],
+            ['Open my account', site_url('/account.php#wallet')]);
+        $rows = ['Balance now' => money_cents($fields['balance'])];
+    } elseif ($product === 'bundle') {
         email_plan_active($user, $plan['package'], $fields['proxy'], $order);
         email_browser_active($user, $fields['browser'], $order);
         $rows = plan_rows($plan['package'], $fields['proxy']);

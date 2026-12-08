@@ -10,12 +10,29 @@ if (!$p) {
     flash('Please pick a plan.', 'err');
     redirect('/#pricing');
 }
+$payWithWallet = ($_POST['method'] ?? '') === 'wallet' && ($p['product'] ?? '') !== 'wallet';
 $user = current_user();
 if (!$user) {
     redirect('/signup.php?plan=' . urlencode($planId));
 }
 if (!rate_ok('buy', 20, 3600)) {
     flash('Too many checkout attempts. Please wait a little.', 'err');
+    redirect('/account.php');
+}
+
+if ($payWithWallet) {
+    try {
+        $orderId = wallet_buy($user, $planId);
+    } catch (RuntimeException $e) {
+        flash($e->getMessage(), 'err');
+        redirect('/account.php');
+    }
+    if ($orderId === null) {
+        flash('Your balance is too low for this. Top up your wallet or pay with crypto.', 'err');
+        redirect('/account.php#wallet');
+    }
+    track_event('checkout', $p['name'] . ' (balance)');
+    flash($p['name'] . ' is active, paid from your balance.', 'ok', '✓ Done');
     redirect('/account.php');
 }
 

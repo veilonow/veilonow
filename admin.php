@@ -67,6 +67,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('The panel could not be updated, so nothing changed: ' . $e->getMessage(), 'err');
             }
         }
+    } elseif (in_array($_POST['action'] ?? '', ['adjust_browser', 'adjust_wallet'], true)) {
+        $uid = (int) ($_POST['user'] ?? 0);
+        $q = db()->prepare('SELECT * FROM users WHERE id = ?');
+        $q->execute([$uid]);
+        $target = $q->fetch();
+        $sign = ($_POST['op'] ?? '') === 'remove' ? -1 : 1;
+        $amount = (float) str_replace(',', '.', (string) ($_POST['amount'] ?? ''));
+        if (!$target || $amount <= 0) {
+            flash('Enter an amount above 0.', 'err');
+        } elseif ($_POST['action'] === 'adjust_browser') {
+            $days = (int) round($amount);
+            $base = max(time(), (int) $target['browser_until']);
+            $until = $sign > 0 ? $base + $days * 86400 : max(time(), (int) $target['browser_until'] - $days * 86400);
+            // Days given to an account that never had a plan come with Solo-sized limits.
+            db()->prepare("UPDATE users SET browser_until = ?, browser_profiles = ?, browser_devices = ?, browser_plan = CASE WHEN browser_plan = '' THEN 'Gift' ELSE browser_plan END WHERE id = ?")
+                ->execute([$until, (int) $target['browser_profiles'] ?: 10, (int) $target['browser_devices'] ?: 1, $uid]);
+            flash('Veilo Browser now runs until ' . date('j M Y', $until) . '.', 'ok', '✓ ' . ($sign > 0 ? 'Added' : 'Removed') . " $days days for " . $target['email']);
+        } else {
+            $balance = wallet_credit($uid, $sign * cents($amount), 'admin', trim((string) ($_POST['note'] ?? '')) ?: ($sign > 0 ? 'Credit from Veilo' : 'Correction by Veilo'));
+            flash('Their balance is now ' . money_cents($balance) . '.', 'ok', '✓ ' . ($sign > 0 ? 'Added ' : 'Removed ') . money($amount) . ' for ' . $target['email']);
+        }
     } elseif (($_POST['action'] ?? '') === 'adjust_data') {
         $uid = (int) ($_POST['user'] ?? 0);
         $gb = (float) str_replace(',', '.', (string) ($_POST['gb'] ?? ''));
@@ -194,12 +215,13 @@ try {
 }
 $lastPlan = db()->query("SELECT user_id, plan FROM orders WHERE provisioned_at IS NOT NULL ORDER BY provisioned_at")->fetchAll(PDO::FETCH_KEY_PAIR);
 $activeRoutes = route_rows();
+$deviceCounts = db()->query('SELECT user_id, COUNT(*) FROM browser_devices GROUP BY user_id')->fetchAll(PDO::FETCH_KEY_PAIR);
 $nowMs = (int) (microtime(true) * 1000);
 ?>
 <?php if ($usage === null): ?><div class="flash err">Could not read usage from the panel: <?= e($usageError) ?></div><?php endif; ?>
 <div class="card" style="overflow-x:auto">
   <table>
-    <tr><th>#</th><th>Customer</th><th>Package</th><th style="min-width:170px">Used</th><th>Valid until</th><th>Status</th><th>Route</th></tr>
+    <tr><th>#</th><th>Customer</th><th>Package</th><th style="min-width:170px">Used</th><th>Valid until</th><th>Status</th><th>Route</th><th style="min-width:170px">Browser</th><th style="min-width:150px">Wallet</th></tr>
     <?php foreach ($users as $u):
         $s = $u['client_email'] ? ($usage[$u['client_email']] ?? null) : null;
         $s = $s ? with_location_usage($s, $u) : null;
@@ -243,6 +265,18 @@ $nowMs = (int) (microtime(true) * 1000);
               <?php foreach ($activeRoutes as $id => $r): ?><option value="<?= (int) $id ?>"<?= $id === $rid ? ' selected' : '' ?>><?= e(trim($r['badge'] . ' ' . $r['name'])) ?></option><?php endforeach; ?>
             </select><noscript><button class="btn small" type="submit">Move</button></noscript></form>
         <?php else: ?>—<?php endif; ?></td>
+        <td><?php $bOn = (int) $u['browser_until'] > time(); ?>
+          <?php if ((int) $u['browser_until'] > 0): ?>
+            <b><?= e($u['browser_plan'] ?: '—') ?></b> <span class="pill <?= $bOn ? 'paid' : 'expired' ?>"><?= $bOn ? 'until ' . e(date('j M', (int) $u['browser_until'])) : 'ended' ?></span>
+            <div class="muted" style="font-size:12px"><?= (int) $u['browser_profiles'] ?> profiles · <?= (int) ($deviceCounts[$u['id']] ?? 0) ?>/<?= (int) $u['browser_devices'] ?> computers</div>
+          <?php else: ?><span class="muted">Not used</span><?php endif; ?>
+          <form method="post" class="adjust"><?= csrf_field() ?><input type="hidden" name="action" value="adjust_browser"><input type="hidden" name="user" value="<?= (int) $u['id'] ?>">
+            <input name="amount" inputmode="numeric" placeholder="days" required><button class="btn small" name="op" value="add" type="submit" title="Add days">+</button><button class="btn small ghost" name="op" value="remove" type="submit" title="Remove days">−</button></form>
+        </td>
+        <td><b><?= e(money_cents((int) $u['wallet_cents'])) ?></b>
+          <form method="post" class="adjust"><?= csrf_field() ?><input type="hidden" name="action" value="adjust_wallet"><input type="hidden" name="user" value="<?= (int) $u['id'] ?>">
+            <input name="amount" inputmode="decimal" placeholder="€" required><button class="btn small" name="op" value="add" type="submit" title="Add credit">+</button><button class="btn small ghost" name="op" value="remove" type="submit" title="Remove credit">−</button></form>
+        </td>
       </tr>
     <?php endforeach; ?>
   </table>

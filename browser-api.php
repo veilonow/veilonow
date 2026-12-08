@@ -72,6 +72,24 @@ if ($action === 'status') {
 if ($action === 'proxies') {
     api_out(browser_veilo_links($user));
 }
+if ($action === 'fingerprints') {
+    $owned = premium_owned((int) $user['id']);
+    $catalog = premium_catalog(false);
+    api_out([
+        'owned' => array_values(array_map(static fn ($c) => premium_entry($catalog[$c]), array_filter($owned, static fn ($c) => isset($catalog[$c])))),
+        'available' => count(premium_catalog()) - count($owned),
+        'wallet_cents' => (int) $user['wallet_cents'],
+        'shop_url' => site_url('/fingerprints.php'),
+    ]);
+}
+if ($action === 'buy_fingerprints') {
+    try {
+        [$bought, $cost] = premium_buy($user, array_map('strval', (array) ($in['codes'] ?? [])));
+    } catch (RuntimeException $e) {
+        api_out(['error' => $e->getMessage()], 402);
+    }
+    api_out(['bought' => $bought, 'charged_cents' => $cost, 'wallet_cents' => wallet_balance((int) $user['id'])]);
+}
 if ($action === 'logout') {
     db()->prepare('DELETE FROM browser_devices WHERE id = ?')->execute([$user['session_id']]);
     api_out(['ok' => true]);

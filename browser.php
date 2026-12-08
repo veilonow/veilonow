@@ -37,6 +37,11 @@ page_head('Veilo Browser — antidetect browser', 'Antidetect browser with a sep
   <p class="center" style="margin-top:18px"><a class="btn ghost" href="/proxies.php#pricing">See proxy packages</a></p>
 </section>
 
+<section>
+  <h2>Premium fingerprints</h2>
+  <p class="sub">Every plan includes a large free preset library. Want profiles that copy a specific real computer, such as a Dell XPS or an RTX gaming PC, with matching graphics card, CPU and Windows version? <a href="/fingerprints.php">Browse premium fingerprints</a> from <?= e(money_cents(min(array_column(premium_catalog(), 'price_cents') ?: [100]))) ?> each, paid from your wallet.</p>
+</section>
+
 <section id="pricing">
   <h2>Plans</h2>
   <p class="sub">Paid monthly in crypto. Buying again adds 30 days to your current end date.</p>

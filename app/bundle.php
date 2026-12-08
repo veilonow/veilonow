@@ -101,11 +101,7 @@ function bundle_plan_card(string $code, array $p, bool $loggedIn): void
       <h3><?= e($p['short']) ?></h3>
       <div class="price"><?= e(money($p['price'], plan_currency())) ?> <s class="was"><?= e(money($p['full_price'], plan_currency())) ?></s></div>
       <p class="note">Veilo Browser <?= e($p['browser']['short']) ?> (<?= e($p['browser']['note']) ?>, <?= (int) $p['browser']['days'] ?> days) + <?= e($p['package']['name']) ?> proxies (valid <?= (int) $p['package']['days'] ?> days)</p>
-      <form method="post" action="/buy.php">
-        <?= csrf_field() ?>
-        <input type="hidden" name="plan" value="<?= e($code) ?>">
-        <button class="btn<?= $p['popular'] ? '' : ' ghost' ?>" type="submit"><?= $loggedIn ? 'Buy bundle' : 'Get started' ?></button>
-      </form>
+      <?php buy_buttons($code, (float) $p['price'], $loggedIn, (bool) $p['popular'], $loggedIn ? 'Buy bundle' : 'Get started'); ?>
     </div>
 <?php
 }
