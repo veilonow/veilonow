@@ -45,6 +45,7 @@ function toggleTheme() {
     <nav>
       <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Light / dark" aria-label="Switch light or dark mode"></button>
       <a href="/#pricing">Pricing</a>
+      <a href="/browser.php">Browser</a>
       <a href="/download.php">Download</a>
       <a href="/#faq">FAQ</a>
       <?php if ($user): ?>

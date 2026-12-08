@@ -168,7 +168,7 @@ page_head('Admin');
         <td><?= (int) $o['id'] ?></td>
         <td><?= e(date('j M H:i', (int) $o['created_at'])) ?></td>
         <td><?= e($o['email']) ?></td>
-        <td><?= e(plan($o['plan'])['name'] ?? $o['plan']) ?></td>
+        <td><?= e(any_plan($o['plan'])['name'] ?? $o['plan']) ?></td>
         <td><?= e(money((float) $o['amount'], $o['currency'])) ?><?= $o['pay_currency'] ? ' <span class="muted">(' . e(strtoupper($o['pay_currency'])) . ')</span>' : '' ?></td>
         <td><span class="pill <?= e($o['status']) ?>"><?= e($o['status']) ?></span><?php if ($o['error']): ?><div class="muted" style="font-size:12px; max-width:260px"><?= e($o['error']) ?></div><?php endif; ?></td>
         <td><?php if ($o['status'] === 'paid' && !$o['provisioned_at']): ?>

@@ -39,7 +39,9 @@ $orders = db()->prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC
 $orders->execute([$user['id']]);
 $orders = $orders->fetchAll();
 
-$buy = plan_for_sale((string) ($_GET['buy'] ?? '')) ? (string) $_GET['buy'] : '';
+$buyCode = (string) ($_GET['buy'] ?? '');
+$buyPlan = browser_plan($buyCode) ?? plan_for_sale($buyCode);
+$buy = $buyPlan && $buyPlan['enabled'] ? $buyCode : '';
 $paidId = (int) ($_GET['paid'] ?? 0);
 $canTrial = trial_plan()['enabled'] && !$user['trial_used'] && empty($user['client_email']);
 
@@ -52,7 +54,7 @@ page_head('My account');
   <div class="flash err">The payment was cancelled. You can try again any time.</div>
 <?php endif; ?>
 
-<?php if ($buy): $bp = plan($buy); ?>
+<?php if ($buy): $bp = any_plan($buy); ?>
   <div class="card" style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
     <div><b>Continue with <?= e($bp['name']) ?></b> <span class="muted">— <?= e(money((float) $bp['price'], plan_currency())) ?>, <?= e($bp['note']) ?></span></div>
     <form method="post" action="/buy.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="plan" value="<?= e($buy) ?>"><button class="btn" type="submit">Pay with crypto</button></form>
@@ -127,6 +129,42 @@ page_head('My account');
   </div>
 </div>
 
+<?php $devices = browser_devices_of((int) $user['id']); $bActive = browser_active($user); ?>
+<section id="browser" style="padding-top:40px">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px">
+      <h2 style="margin:0; text-align:left">Veilo Browser</h2>
+      <?php if ($bActive): ?><span class="status active">● <?= e($user['browser_plan']) ?></span>
+      <?php elseif ((int) $user['browser_until'] > 0): ?><span class="status expired">● Expired</span>
+      <?php else: ?><span class="status none">Not started</span><?php endif; ?>
+    </div>
+    <?php if ($bActive): ?>
+      <div class="stats">
+        <div><b><?= e(date('j M Y', (int) $user['browser_until'])) ?></b><span>Valid until</span></div>
+        <div><b><?= (int) $user['browser_profiles'] ?></b><span>Profiles</span></div>
+        <div><b><?= count($devices) ?> / <?= (int) $user['browser_devices'] ?></b><span>Computers</span></div>
+      </div>
+    <?php else: ?>
+      <p class="muted">Antidetect browser with a separate fingerprint per profile, made for Veilo proxies.
+        <?= $user['browser_trial_used'] ? '' : 'Sign in to the app with this account to start a free ' . (int) browser_trial()['days'] . '-day trial.' ?></p>
+    <?php endif; ?>
+    <?php if ($devices): ?>
+      <h3 style="margin:18px 0 6px">Signed-in computers</h3>
+      <?php foreach ($devices as $d): ?>
+        <form method="post" action="/browser-device.php" style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 6px">
+          <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
+          <span><?= e($d['name'] !== '' ? $d['name'] : 'Computer') ?> <span class="muted" style="font-size:13px">· last seen <?= e(date('j M, H:i', (int) $d['last_seen'])) ?></span></span>
+          <button class="btn small ghost" type="submit">Sign out</button>
+        </form>
+      <?php endforeach; ?>
+    <?php endif; ?>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px">
+      <a class="btn" href="/browser.php#pricing"><?= $bActive ? 'Renew or upgrade' : 'See plans' ?></a>
+      <a class="btn ghost" href="/browser.php#download">Download</a>
+    </div>
+  </div>
+</section>
+
 <?php if ($user['client_email']):
     $allRoutes = route_rows();
     $allowed = allowed_route_ids($user);
@@ -182,7 +220,7 @@ page_head('My account');
   <div class="card" style="overflow-x:auto">
     <table>
       <tr><th>#</th><th>Date</th><th>Plan</th><th>Amount</th><th>Status</th></tr>
-      <?php foreach ($orders as $o): $op = plan($o['plan']); ?>
+      <?php foreach ($orders as $o): $op = any_plan($o['plan']); ?>
         <tr>
           <td><?= (int) $o['id'] ?></td>
           <td><?= e(date('j M Y H:i', (int) $o['created_at'])) ?></td>

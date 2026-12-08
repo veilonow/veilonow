@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($wantTrial) {
                 redirect('/account.php?start_trial=1');
             }
-            if ($plan !== '' && plan_for_sale($plan)) {
+            if ($plan !== '' && (plan_for_sale($plan) || browser_plan($plan))) {
                 redirect('/account.php?buy=' . urlencode($plan));
             }
             flash('Welcome! Your account is ready.');

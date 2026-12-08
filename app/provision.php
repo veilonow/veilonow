@@ -124,11 +124,11 @@ function fulfil_order(int $orderId): void
         $u = $pdo->prepare('SELECT * FROM users WHERE id = ?');
         $u->execute([$order['user_id']]);
         $user = $u->fetch();
-        $plan = plan((string) $order['plan']);
+        $plan = browser_plan((string) $order['plan']) ?? plan((string) $order['plan']);
         if (!$user || !$plan) {
             throw new RuntimeException('Order refers to a missing user or plan.');
         }
-        $fields = apply_plan($user, $plan);
+        $fields = ($plan['product'] ?? '') === 'browser' ? apply_browser_plan($user, $plan) : apply_plan($user, $plan);
         $pdo->prepare('UPDATE orders SET error = NULL WHERE id = ?')->execute([$orderId]);
     } catch (Throwable $e) {
         $pdo->prepare('UPDATE orders SET provisioned_at = NULL, error = ? WHERE id = ?')
@@ -144,9 +144,14 @@ function fulfil_order(int $orderId): void
     $q = $pdo->prepare('SELECT * FROM orders WHERE id = ?');
     $q->execute([$orderId]);
     $order = $q->fetch();
-    email_plan_active($user, $plan, $fields, $order);
+    $isBrowser = ($plan['product'] ?? '') === 'browser';
+    if ($isBrowser) {
+        email_browser_active($user, $fields, $order);
+    } else {
+        email_plan_active($user, $plan, $fields, $order);
+    }
     email_admin('New sale: ' . $plan['name'] . ' — ' . money((float) $order['amount'], $order['currency']),
-        'You made a sale', ['Order' => '#' . $orderId, 'Customer' => $user['email']] + plan_rows($plan, $fields)
+        'You made a sale', ['Order' => '#' . $orderId, 'Customer' => $user['email']] + ($isBrowser ? browser_rows($fields) : plan_rows($plan, $fields))
         + ['Paid' => money((float) $order['amount'], $order['currency']) . ($order['pay_currency'] ? ' in ' . strtoupper((string) $order['pay_currency']) : '')]);
 }
 
