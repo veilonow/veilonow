@@ -65,6 +65,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('/admin-routes.php');
     }
 
+    if (($action === 'suspend' || $action === 'resume') && $id) {
+        $on = $action === 'suspend';
+        db()->prepare('UPDATE routes SET suspended = ?, suspend_note = ? WHERE id = ?')
+            ->execute([$on ? 1 : 0, $on ? trim((string) ($_POST['note'] ?? '')) : '', $id]);
+        flash($on ? 'Customers now see it as out of order and cannot switch to it. Customers already on it keep it and are asked to pick another location.' : 'Customers can pick it again.', 'ok',
+            '✓ ' . (route_rows(false)[$id]['name'] ?? 'Route') . ($on ? ' suspended' : ' is back in service'));
+        redirect('/admin-routes.php');
+    }
+
     if ($action === 'delete' && $id) {
         $used = db()->prepare('SELECT COUNT(*) FROM users WHERE route_id = ?');
         $used->execute([$id]);
@@ -170,11 +179,16 @@ page_head('Routes');
         <td><?= $rt['kind'] === 'direct' ? 'Direct' : 'SOCKS · ' . e(strtolower(route_ip_label($rt) ?: 'no label')) . (route_is_sticky($rt) ? ' · own session per customer' : '') ?></td>
         <td><?= $rt['kind'] === 'socks' ? e($rt['host'] . ':' . $rt['port']) : '—' ?></td>
         <td><?= $counts[$id] ?? 0 ?></td>
-        <td><?= $rt['enabled'] ? 'Enabled' : '<span class="muted">Disabled</span>' ?><?= $rt['is_default'] ? ' · <b>Default</b>' : '' ?></td>
+        <td><?= $rt['enabled'] ? 'Enabled' : '<span class="muted">Disabled</span>' ?><?= $rt['is_default'] ? ' · <b>Default</b>' : '' ?><?= route_suspended($rt) ? ' <span class="pill expired">Out of order</span>' : '' ?></td>
         <td class="actions">
           <a class="btn small ghost" href="/admin-routes.php?edit=<?= (int) $id ?>">Edit</a>
           <?php if ($rt['kind'] === 'socks'): ?>
             <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="test"><input type="hidden" name="id" value="<?= (int) $id ?>"><button class="btn small ghost" type="submit">Test</button></form>
+          <?php endif; ?>
+          <?php if (route_suspended($rt)): ?>
+            <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="resume"><input type="hidden" name="id" value="<?= (int) $id ?>"><button class="btn small" type="submit">Resume</button></form>
+          <?php else: ?>
+            <form method="post" style="display:flex; gap:6px"><?= csrf_field() ?><input type="hidden" name="action" value="suspend"><input type="hidden" name="id" value="<?= (int) $id ?>"><input name="note" placeholder="Message for customers (optional)" style="margin:0; width:210px"><button class="btn small ghost" type="submit">Suspend</button></form>
           <?php endif; ?>
           <form method="post" onsubmit="return confirm('Delete this route? Its customers move to the default route.')"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int) $id ?>"><button class="btn small ghost" type="submit">Delete</button></form>
         </td>

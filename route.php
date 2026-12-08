@@ -16,6 +16,10 @@ if (!in_array($routeId, allowed_route_ids($user), true)) {
     flash('That route is not included in your plan.', 'err');
     redirect('/account.php#route');
 }
+if (route_suspended(route_rows()[$routeId] ?? [])) {
+    flash('That location is out of order right now. Please pick another one.', 'err');
+    redirect('/account.php#route');
+}
 if (!rate_ok('route', 30, 3600)) {
     flash('Too many route changes. Please wait a few minutes.', 'err');
     redirect('/account.php#route');

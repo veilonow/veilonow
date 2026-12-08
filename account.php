@@ -198,18 +198,23 @@ page_head('My account');
 <section id="route" style="padding-top:40px">
   <h2>Exit location</h2>
   <p class="sub">Choose where your traffic leaves the internet. You can switch any time; it applies instantly, with no need to change anything in your app.</p>
+  <?php if ($current !== null && isset($allRoutes[$current]) && route_suspended($allRoutes[$current])): ?>
+    <div class="flash err"><b class="flash-title">Your location, <?= e($allRoutes[$current]['name']) ?>, is out of order</b><?= e(route_out_of_order_text($allRoutes[$current])) ?> Pick another location below to keep browsing; you can switch back once it's working again.</div>
+  <?php endif; ?>
   <div class="routes">
-    <?php foreach ($allRoutes as $rid => $r): $ok = in_array($rid, $allowed, true); $on = $rid === $current; ?>
-      <form method="post" action="/route.php" class="route<?= $on ? ' on' : '' ?><?= $ok ? '' : ' locked' ?>">
+    <?php foreach ($allRoutes as $rid => $r): $ok = in_array($rid, $allowed, true); $on = $rid === $current; $down = route_suspended($r); ?>
+      <form method="post" action="/route.php" class="route<?= $on ? ' on' : '' ?><?= $ok && !$down ? '' : ' locked' ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="route" value="<?= (int) $rid ?>">
         <div class="route-head">
           <span class="route-badge"><?= badge_html((string) $r['badge']) ?></span>
           <b><?= e($r['name']) ?></b>
         </div>
-        <?php if (route_ip_label($r) !== ''): ?><span class="pill"><?= e(route_ip_label($r)) ?></span><?php endif; ?>
-        <p><?= e($r['description']) ?></p>
-        <?php if ($on): ?>
+        <?php if ($down): ?><span class="pill expired">Out of order</span><?php elseif (route_ip_label($r) !== ''): ?><span class="pill"><?= e(route_ip_label($r)) ?></span><?php endif; ?>
+        <p><?= e($down ? route_out_of_order_text($r) : $r['description']) ?></p>
+        <?php if ($down): ?>
+          <span class="muted" style="font-size:13px"><?= $on ? '● Selected, not working right now' : 'Unavailable for now' ?></span>
+        <?php elseif ($on): ?>
           <span class="status active">● In use</span>
         <?php elseif ($ok): ?>
           <button class="btn small ghost" type="submit">Use this route</button>

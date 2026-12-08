@@ -70,7 +70,7 @@ function chat_system_prompt(): string
     }
     $routes = [];
     foreach (route_rows() as $r) {
-        $routes[] = '- ' . $r['name'] . (route_ip_label($r) !== '' ? ' (' . route_ip_label($r) . ')' : '') . ($r['description'] !== '' ? ': ' . $r['description'] : '');
+        $routes[] = '- ' . $r['name'] . (route_ip_label($r) !== '' ? ' (' . route_ip_label($r) . ')' : '') . ($r['description'] !== '' ? ': ' . $r['description'] : '') . (route_suspended($r) ? ' — TEMPORARILY OUT OF ORDER, cannot be selected right now; suggest another location' : '');
     }
     $support = (string) cfg('support_contact', '') ?: 'the support contact at the bottom of the website';
     $trialText = $trial['enabled']

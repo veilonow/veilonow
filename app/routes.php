@@ -93,15 +93,27 @@ function route_is_sticky(array $r): bool
     return $r['kind'] === 'socks' && str_contains((string) $r['username'], '{session}');
 }
 
+/** A suspended route stays configured but customers see it as out of order and can't pick it. */
+function route_suspended(array $r): bool
+{
+    return !empty($r['suspended']);
+}
+
+function route_out_of_order_text(array $r): string
+{
+    return trim((string) ($r['suspend_note'] ?? '')) ?: 'Temporarily out of order. We are working on it; please pick another location for now.';
+}
+
 function default_route_id(array $allowed): ?int
 {
     $routes = route_rows();
+    $working = array_values(array_filter($allowed, static fn ($id) => isset($routes[$id]) && !route_suspended($routes[$id])));
     foreach ($routes as $id => $r) {
-        if ($r['is_default'] && in_array($id, $allowed, true)) {
+        if ($r['is_default'] && in_array($id, $working, true)) {
             return $id;
         }
     }
-    return $allowed ? $allowed[0] : null;
+    return $working[0] ?? ($allowed[0] ?? null);
 }
 
 /**

@@ -39,8 +39,8 @@ page_head('Veilo Proxies — private VLESS connections', 'Encrypted VLESS Realit
     <?php foreach ($locs as $r): ?>
       <div class="route">
         <div class="route-head"><span class="route-badge"><?= badge_html((string) $r['badge']) ?></span><b><?= e($r['name']) ?></b></div>
-        <?php if (route_ip_label($r) !== ''): ?><span class="pill"><?= e(route_ip_label($r)) ?></span><?php endif; ?>
-        <p><?= e($r['description']) ?></p>
+        <?php if (route_suspended($r)): ?><span class="pill expired">Out of order</span><?php elseif (route_ip_label($r) !== ''): ?><span class="pill"><?= e(route_ip_label($r)) ?></span><?php endif; ?>
+        <p><?= e(route_suspended($r) ? route_out_of_order_text($r) : $r['description']) ?></p>
       </div>
     <?php endforeach; ?>
   </div>

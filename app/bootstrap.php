@@ -146,6 +146,10 @@ function db(): PDO
         $pdo->exec("ALTER TABLE routes ADD COLUMN ip_type TEXT NOT NULL DEFAULT 'rotating'");
         $pdo->exec("UPDATE routes SET ip_type = 'sticky' WHERE username LIKE '%{session}%' OR lower(name) LIKE '%sticky%'");
     }
+    if (!in_array('suspended', $rcols, true)) {
+        $pdo->exec('ALTER TABLE routes ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0');
+        $pdo->exec("ALTER TABLE routes ADD COLUMN suspend_note TEXT NOT NULL DEFAULT ''");
+    }
     analytics_tables($pdo);
     chat_tables($pdo);
     browser_tables($pdo);
