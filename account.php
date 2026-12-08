@@ -110,6 +110,21 @@ page_head('My account');
         </div>
         <a class="btn ghost block" href="hiddify://import/<?= e($subUrl) ?>#<?= e(cfg('site_name', 'Veilo')) ?>">Open in Hiddify</a>
       <?php endif; ?>
+
+      <?php if (socks_available()): $socks = socks_login($user); ?>
+        <h3 id="socks" style="margin:26px 0 4px">SOCKS5 for your own tools</h3>
+        <?php if ($socks): ?>
+          <p class="muted" style="margin:0">For antidetect browsers, bots and apps that ask for a proxy. It uses the same data and the same exit location as your link above.</p>
+          <div class="linkbox"><input type="text" readonly value="<?= e($socks['line']) ?>" aria-label="host:port:user:pass"><button class="btn small" type="button" data-copy>Copy</button></div>
+          <div class="linkbox"><input type="text" readonly value="<?= e($socks['url']) ?>" aria-label="socks5 link"><button class="btn small" type="button" data-copy>Copy</button></div>
+          <p class="muted" style="font-size:13px; margin:6px 0 0">Host <b><?= e($socks['host']) ?></b> · Port <b><?= (int) $socks['port'] ?></b> · Username <b><?= e($socks['user']) ?></b> · Password in the lines above.</p>
+          <p class="muted" style="font-size:13px; margin:6px 0 0">⚠ SOCKS5 is not encrypted and is easy to block. For private browsing or on restricted Wi-Fi, use your link above instead.</p>
+          <form method="post" action="/socks.php" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="action" value="off"><button class="btn small ghost" type="submit">Turn off SOCKS5</button></form>
+        <?php else: ?>
+          <p class="muted" style="margin:0">Get a <b>host:port:username:password</b> login for tools that only take a SOCKS5 proxy (GoLogin, AdsPower, bots, scrapers). It shares your data and exit location. Not encrypted, so keep using your link above for private browsing.</p>
+          <form method="post" action="/socks.php" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="action" value="on"><button class="btn small" type="submit">Turn on SOCKS5</button></form>
+        <?php endif; ?>
+      <?php endif; ?>
     <?php endif; ?>
   </div>
 
@@ -278,6 +293,12 @@ page_head('My account');
     var q = qrcode(0, 'M'); q.addData(box.getAttribute('data-text')); q.make();
     box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
   }
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var input = b.parentNode.querySelector('input');
+      navigator.clipboard.writeText(input.value).then(function () { b.textContent = 'Copied ✓'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });
+    });
+  });
   var btn = document.getElementById('copy');
   if (btn) btn.addEventListener('click', function () {
     var input = document.getElementById('sub');

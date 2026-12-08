@@ -27,6 +27,7 @@ page_head('Veilo Proxies — private VLESS connections', 'Encrypted VLESS Realit
     <div class="card"><h3>All your devices</h3><p>iPhone, Android, Windows, macOS and Linux, with free apps like Hiddify, v2rayNG and Streisand.</p></div>
     <div class="card"><h3>Instant setup</h3><p>Your personal link and QR code appear the moment you pay. Scan it in the app and connect.</p></div>
     <div class="card"><h3>Built into Veilo Browser</h3><p>Already use <a href="/browser.php">Veilo Browser</a>? Click <b>Veilo proxies</b> in the app and your connection is added to every profile you choose.</p></div>
+    <?php if (socks_available()): ?><div class="card"><h3>SOCKS5 for your tools</h3><p>Need a plain <b>host:port:user:pass</b> proxy for another antidetect browser or a bot? Turn on a SOCKS5 login in your account. Same data, same locations.</p></div><?php endif; ?>
     <div class="card"><h3>Pay with crypto</h3><p>Bitcoin, USDT, Ethereum, Litecoin and many more. Only an email is needed to sign up.</p></div>
   </div>
 </section>

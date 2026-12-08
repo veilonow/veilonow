@@ -130,6 +130,18 @@ final class Panel
         $this->call('POST', '/panel/api/clients/update/' . rawurlencode($email), $fields + ['email' => $email]);
     }
 
+    /** @param int[] $inboundIds */
+    public function attachClient(string $email, array $inboundIds): void
+    {
+        $this->call('POST', '/panel/api/clients/' . rawurlencode($email) . '/attach', ['inboundIds' => array_values($inboundIds)]);
+    }
+
+    /** @param int[] $inboundIds */
+    public function detachClient(string $email, array $inboundIds): void
+    {
+        $this->call('POST', '/panel/api/clients/' . rawurlencode($email) . '/detach', ['inboundIds' => array_values($inboundIds)]);
+    }
+
     public function resetTraffic(string $email): void
     {
         $this->call('POST', '/panel/api/clients/resetTraffic/' . rawurlencode($email));

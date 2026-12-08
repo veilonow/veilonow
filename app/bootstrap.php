@@ -24,6 +24,7 @@ require APP_DIR . '/bundle.php';
 require APP_DIR . '/locations.php';
 require APP_DIR . '/wallet.php';
 require APP_DIR . '/premium.php';
+require APP_DIR . '/socks.php';
 
 /** Cached settings; save_config() passes the new array so later reads in the request see it. */
 function config(?array $saved = null): array
@@ -157,6 +158,7 @@ function db(): PDO
     location_tables($pdo);
     wallet_tables($pdo);
     premium_tables($pdo);
+    socks_tables($pdo);
     seed_packages($pdo);
     seed_routes($pdo);
     migrate_packages_v2($pdo);
