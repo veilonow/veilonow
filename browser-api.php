@@ -69,6 +69,9 @@ if ($action === 'status') {
         ->execute([time(), client_ip(), $user['session_id']]);
     api_session_reply($user, (string) $user['device_id']);
 }
+if ($action === 'proxies') {
+    api_out(browser_veilo_links($user));
+}
 if ($action === 'logout') {
     db()->prepare('DELETE FROM browser_devices WHERE id = ?')->execute([$user['session_id']]);
     api_out(['ok' => true]);

@@ -281,3 +281,43 @@ function browser_devices_of(int $userId): array
     $q->execute([$userId]);
     return $q->fetchAll();
 }
+
+/**
+ * The account's Veilo VPN connections as vless:// links, read from its panel subscription
+ * on the server side so the app works even where the subscription port is blocked.
+ */
+function browser_veilo_links(array $user): array
+{
+    $out = ['links' => [], 'active' => false, 'buy_url' => site_url('/#pricing'), 'manage_url' => site_url('/account.php#route')];
+    $url = subscription_url($user);
+    if (!$url) {
+        return $out;
+    }
+    $ctx = stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true], 'ssl' => ['verify_peer' => true]]);
+    $raw = @file_get_contents($url, false, $ctx);
+    if ($raw === false) {
+        $out['error'] = 'Could not load your Veilo connection right now.';
+        return $out;
+    }
+    $text = base64_decode(trim($raw), true);
+    foreach (preg_split('/\r?\n/', $text !== false ? $text : $raw) as $line) {
+        $line = trim($line);
+        if (str_starts_with($line, 'vless://')) {
+            $out['links'][] = $line;
+        }
+    }
+    try {
+        $info = Panel::fromConfig()->clientBySubId((string) $user['sub_id']);
+        if (!$info) {
+            throw new RuntimeException('panel unavailable');
+        }
+        $c = $info['client'];
+        $exp = (int) ($c['expiryTime'] ?? 0);
+        $total = (int) ($c['totalGB'] ?? 0);
+        $out['active'] = !empty($c['enable']) && ($exp === 0 || $exp > (int) (microtime(true) * 1000))
+            && ($total === 0 || (int) ($info['usedTraffic'] ?? 0) < $total);
+    } catch (Throwable $e) {
+        $out['active'] = (bool) $out['links'];
+    }
+    return $out;
+}
