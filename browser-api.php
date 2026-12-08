@@ -22,12 +22,12 @@ function api_session_reply(array $user, string $deviceId, array $extra = []): ne
 
 $action = (string) ($_GET['action'] ?? '');
 if ($action === 'health') {
-    api_out(['php' => PHP_VERSION, 'sodium' => function_exists('sodium_crypto_sign_keypair'),
+    api_out(['php' => PHP_VERSION, 'openssl_ec' => defined('OPENSSL_KEYTYPE_EC'),
         'config_writable' => is_writable(DATA_DIR) && (!is_file(CONFIG_FILE) || is_writable(CONFIG_FILE)),
-        'has_key' => cfg('browser_sign_pk', '') !== '']);
+        'has_key' => cfg('browser_sign_key', '') !== '']);
 }
 if ($action === 'pubkey') {
-    api_out(['ed25519' => base64_encode(browser_keys()[1])]);
+    api_out(['p256_spki' => base64_encode(browser_keys()[1])]);
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     api_out(['error' => 'Use POST.'], 405);

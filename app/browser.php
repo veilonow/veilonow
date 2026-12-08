@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // Veilo Browser subscriptions: plans, per-device app sessions and signed licenses.
-// The app verifies licenses with the Ed25519 public key from browser_keys().
+// The app verifies licenses (ECDSA P-256, SHA-256, DER signature) with the key from browser_keys().
 
 const BROWSER_PLAN_PREFIX = 'br-';
 const BROWSER_LICENSE_TTL = 7 * 86400;
@@ -168,19 +168,25 @@ function email_browser_active(array $user, array $fields, ?array $order): void
 
 // ---------- signed licenses ----------
 
-/** [secret, public] Ed25519 keys, created once and kept in the private config file. */
+/**
+ * [private PEM, public SPKI DER] P-256 key, created once and kept in the private config file.
+ * ECDSA through OpenSSL because shared hosting often lacks the sodium extension.
+ */
 function browser_keys(): array
 {
-    $sk = (string) cfg('browser_sign_sk', '');
-    if ($sk === '') {
-        $pair = sodium_crypto_sign_keypair();
+    $pem = (string) cfg('browser_sign_key', '');
+    if ($pem === '') {
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+        if (!$key || !openssl_pkey_export($key, $pem)) {
+            throw new RuntimeException('Could not create the license signing key: ' . openssl_error_string());
+        }
         $cfg = config();
-        $cfg['browser_sign_sk'] = base64_encode(sodium_crypto_sign_secretkey($pair));
-        $cfg['browser_sign_pk'] = base64_encode(sodium_crypto_sign_publickey($pair));
+        $cfg['browser_sign_key'] = $pem;
         save_config($cfg);
-        return [sodium_crypto_sign_secretkey($pair), sodium_crypto_sign_publickey($pair)];
     }
-    return [base64_decode($sk), base64_decode((string) cfg('browser_sign_pk'))];
+    $details = openssl_pkey_get_details(openssl_pkey_get_private($pem));
+    $der = base64_decode(preg_replace('/-----[^-]+-----|\s+/', '', $details['key']));
+    return [$pem, $der];
 }
 
 function b64url(string $raw): string
@@ -205,8 +211,11 @@ function browser_license(array $user, string $deviceId, ?int $now = null): strin
         // The app works offline until exp, so exp never outlives the subscription.
         'exp' => min($until, $now + BROWSER_LICENSE_TTL),
     ], JSON_UNESCAPED_SLASHES);
-    [$sk] = browser_keys();
-    return b64url($payload) . '.' . b64url(sodium_crypto_sign_detached($payload, $sk));
+    [$pem] = browser_keys();
+    if (!openssl_sign($payload, $sig, $pem, OPENSSL_ALGO_SHA256)) {
+        throw new RuntimeException('Could not sign the license.');
+    }
+    return b64url($payload) . '.' . b64url($sig);
 }
 
 function browser_account(array $user): array
