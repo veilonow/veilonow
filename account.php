@@ -137,6 +137,14 @@ page_head('My account');
             <form method="post" action="/wireguard.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="off"><button class="btn small ghost" type="submit">Turn off WireGuard</button></form>
           </div>
           <p class="muted" style="font-size:13px; margin:6px 0 0">⚠ Some networks (hotels, offices, some countries) block WireGuard. If it won't connect there, use your link above.</p>
+          <h4 style="margin:16px 0 6px">Get the WireGuard app</h4>
+          <div class="apps">
+            <a href="https://apps.apple.com/app/wireguard/id1441195209" target="_blank" rel="noopener">📱 iPhone &amp; iPad <span class="muted">WireGuard · App Store</span></a>
+            <a href="https://play.google.com/store/apps/details?id=com.wireguard.android" target="_blank" rel="noopener">🤖 Android <span class="muted">WireGuard · Google Play</span></a>
+            <a href="https://download.wireguard.com/windows-client/wireguard-installer.exe">🪟 Windows <span class="muted">WireGuard · installer</span></a>
+            <a href="https://apps.apple.com/app/wireguard/id1451685025" target="_blank" rel="noopener">💻 Mac <span class="muted">WireGuard · Mac App Store</span></a>
+            <a href="https://www.wireguard.com/install/" target="_blank" rel="noopener">🐧 Linux &amp; others <span class="muted">wireguard.com</span></a>
+          </div>
         <?php else: ?>
           <p class="muted" style="margin:0">Prefer the official <b>WireGuard</b> app? Turn it on to get a config file and QR code. It shares your data and exit location. Easier to block than your link above on restricted networks.</p>
           <form method="post" action="/wireguard.php" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="action" value="on"><button class="btn small" type="submit">Turn on WireGuard</button></form>
