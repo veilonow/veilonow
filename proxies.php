@@ -22,13 +22,65 @@ page_head('Veilo Proxies — private VLESS connections', 'Encrypted VLESS Realit
 <section>
   <h2>Why Veilo Proxies</h2>
   <p class="sub">Built on modern protocols that blend in with normal web traffic.</p>
-  <div class="grid">
+  <div class="grid three">
     <div class="card"><h3>Works where others fail</h3><p>VLESS with Reality looks like ordinary HTTPS, so it keeps working on networks that block typical VPNs.</p></div>
     <div class="card"><h3>All your devices</h3><p>iPhone, Android, Windows, macOS and Linux, with free apps like Hiddify, v2rayNG and Streisand.</p></div>
     <div class="card"><h3>Instant setup</h3><p>Your personal link and QR code appear the moment you pay. Scan it in the app and connect.</p></div>
     <div class="card"><h3>Built into Veilo Browser</h3><p>Already use <a href="/browser.php">Veilo Browser</a>? Click <b>Veilo proxies</b> in the app and your connection is added to every profile you choose.</p></div>
-    <?php if (socks_available()): ?><div class="card"><h3>SOCKS5 for your tools</h3><p>Need a plain <b>host:port:user:pass</b> proxy for another antidetect browser or a bot? Turn on a SOCKS5 login in your account. Same data, same locations.</p></div><?php endif; ?>
+    <div class="card"><h3>Rotating, sticky or mobile</h3><p>A new IP on every request, the same IP for 10 minutes, or US mobile IPs. Pick the type each job needs.</p></div>
     <div class="card"><h3>Pay with crypto</h3><p>Bitcoin, USDT, Ethereum, Litecoin and many more. Only an email is needed to sign up.</p></div>
+  </div>
+</section>
+
+<section id="use-cases">
+  <h2>Built for real work</h2>
+  <p class="sub">What our customers use Veilo Proxies for.</p>
+  <div class="usecases">
+    <div class="card"><span>👥</span><h3>Multi-account management</h3><p>Keep social, ad and seller accounts apart, each on its own IP and location.</p></div>
+    <div class="card"><span>🛒</span><h3>E-commerce &amp; marketplaces</h3><p>Check listings, prices and stock as shoppers in another country see them.</p></div>
+    <div class="card"><span>📈</span><h3>Price &amp; market research</h3><p>Collect public prices and offers without your own IP being rate-limited.</p></div>
+    <div class="card"><span>🔎</span><h3>SEO &amp; search results</h3><p>See real local search results and rankings from the country you target.</p></div>
+    <div class="card"><span>📣</span><h3>Ad verification</h3><p>Check that your ads show correctly, and to the right audience, in each location.</p></div>
+    <div class="card"><span>🧪</span><h3>Local testing</h3><p>Test geo-redirects, prices, cookie banners and content per country before launch.</p></div>
+    <div class="card"><span>📱</span><h3>Mobile-only apps &amp; sites</h3><p>US mobile IPs for sites that trust phone networks more than data centres.</p></div>
+    <div class="card"><span>🔒</span><h3>Private browsing anywhere</h3><p>Encrypted access on hotel, office and school Wi-Fi that blocks ordinary VPNs.</p></div>
+  </div>
+</section>
+
+<section id="connect">
+  <h2>Connect your way</h2>
+  <p class="sub">One account, one data balance, three ways in. Use whichever your app or tool understands.</p>
+  <div class="grid">
+    <div class="card"><h3>Veilo link <span class="pill">Recommended</span></h3><p>Encrypted VLESS Reality. Scan the QR code in Hiddify on any phone or computer, or one click inside <a href="/browser.php">Veilo Browser</a>.</p></div>
+    <?php if (wireguard_available()): ?><div class="card"><h3>WireGuard</h3><p>A .conf file and QR code for the official WireGuard app. Turn it on from your account.</p></div><?php endif; ?>
+    <?php if (socks_available()): ?><div class="card"><h3>SOCKS5</h3><p>A <b>host:port:user:pass</b> login for GoLogin, AdsPower, Multilogin, scrapers and bots. Turn it on from your account.</p></div><?php endif; ?>
+  </div>
+  <?php if (socks_available()): $sh = socks_host(); $sp = (int) cfg('socks_port'); ?>
+  <div class="code-tabs" data-tabs>
+    <div class="tab-row"><button type="button" class="on" data-tab="curl">curl</button><button type="button" data-tab="py">Python</button><button type="button" data-tab="node">Node.js</button></div>
+<pre class="code" data-pane="curl">curl -x socks5h://USER:PASS@<?= e($sh) ?>:<?= $sp ?> https://api.ipify.org</pre>
+<pre class="code" data-pane="py" hidden>import requests  # pip install requests[socks]
+
+proxy = "socks5h://USER:PASS@<?= e($sh) ?>:<?= $sp ?>"
+r = requests.get("https://api.ipify.org", proxies={"http": proxy, "https": proxy})
+print(r.text)</pre>
+<pre class="code" data-pane="node" hidden>// npm i socks-proxy-agent
+import https from 'node:https';
+import { SocksProxyAgent } from 'socks-proxy-agent';
+
+const agent = new SocksProxyAgent('socks5h://USER:PASS@<?= e($sh) ?>:<?= $sp ?>');
+https.get('https://api.ipify.org', { agent }, (res) => res.pipe(process.stdout));</pre>
+    <p class="muted" style="font-size:13px; margin:8px 0 0">USER and PASS are shown on your account page once you turn on SOCKS5.</p>
+  </div>
+  <?php endif; ?>
+</section>
+
+<section>
+  <h2>Up and running in two minutes</h2>
+  <div class="steps">
+    <div class="card"><h3>Create an account</h3><p>Only an email. <?= $trial['enabled'] ? 'Start the free trial, or buy' : 'Buy' ?> a data pack with crypto.</p></div>
+    <div class="card"><h3>Pick an exit location</h3><p>Choose a country and IP type from your account. Switch any time, no app changes.</p></div>
+    <div class="card"><h3>Connect</h3><p>Scan the QR code, import the WireGuard file, or paste the SOCKS5 login into your tool.</p></div>
   </div>
 </section>
 
@@ -89,7 +141,10 @@ page_head('Veilo Proxies — private VLESS connections', 'Encrypted VLESS Realit
 
 <section id="faq">
   <h2 style="margin-bottom:22px">Questions</h2>
-  <details><summary>Why VLESS instead of a SOCKS proxy?</summary><p>A SOCKS5 proxy only forwards your traffic: it doesn't encrypt anything, and the username and password travel in plain text. Anyone on the same Wi-Fi or network can see which sites you visit, and SOCKS traffic is easy to recognise and block. VLESS with Reality encrypts the whole connection with modern TLS 1.3, only accepts your personal key, and looks like an ordinary visit to a popular HTTPS website, so it's private and hard to block.</p></details>
+  <details><summary>Should I use the Veilo link or SOCKS5?</summary><p>Use the Veilo link (VLESS Reality) whenever your app supports it: it encrypts everything with TLS 1.3, only accepts your personal key, and looks like an ordinary visit to a popular HTTPS website, so it's private and hard to block. SOCKS5 is there for tools that only accept host:port:user:pass, such as other antidetect browsers and scrapers. It doesn't encrypt your traffic and is easy to block, so don't use it for private browsing on public Wi-Fi.</p></details>
+  <details><summary>What do rotating, sticky and mobile mean?</summary><p><b>Rotating</b> gives you a new IP on every request, good for collecting public data. <b>Sticky</b> keeps the same IP for about 10 minutes, good for logging in and filling forms. <b>Mobile</b> uses US phone-network IPs that change every few minutes, which many sites trust more. Each location on this page shows its type.</p></details>
+  <details><summary>Can I use Veilo Proxies with GoLogin, AdsPower or Multilogin?</summary><p>Yes. Turn on SOCKS5 in your account and paste the host, port, username and password into the profile's proxy settings. In Veilo Browser you don't need to: click <b>Veilo proxies</b> in the app and it sets everything up.</p></details>
+  <details><summary>What isn't allowed?</summary><p>Anything illegal, spam, fraud, attacks on other systems, or getting around a site's paywall or payment. We suspend accounts that do this, without refund.</p></details>
   <details><summary>Why is this better than a regular VPN?</summary><p>Classic VPN protocols such as OpenVPN, WireGuard and IPsec are secure, but they have a recognisable “fingerprint”. Firewalls on school, office and hotel Wi-Fi, and in some countries, can spot them and block them within seconds. VLESS with Reality hides inside a normal-looking HTTPS connection to a real, well-known website, so to the network it looks like everyday browsing. It's also light and fast, and it keeps working on networks where regular VPNs fail. You still get the same result as a VPN: your connection is encrypted and websites see the exit location you choose, not your own IP.</p></details>
   <details><summary>How do I connect?</summary><p>After you pay (or start your trial), your account page shows a personal subscription link and QR code. Install Hiddify (or another V2Ray/Xray app), tap “Add profile”, scan the QR code and press connect.</p></details>
   <details><summary>Which payment methods do you accept?</summary><p>Cryptocurrencies through our payment partner, including BTC, USDT, ETH, LTC and many others. Your plan activates automatically once the payment is confirmed on the blockchain, usually within minutes.</p></details>

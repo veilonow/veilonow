@@ -37,8 +37,8 @@ function toggleTheme() {
   try { localStorage.setItem('theme', t); } catch (e) {}
 }
 </script>
-<link rel="stylesheet" href="/assets/app.css?v=15">
-<script src="/assets/a.js?v=3" defer></script>
+<link rel="stylesheet" href="/assets/app.css?v=16">
+<script src="/assets/a.js?v=4" defer></script>
 <?php if (chat_enabled() && !preg_match('#^/(admin|setup)#', (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))): ?>
 <?php [$greet, $chips] = chat_greeting((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), (bool) $user); ?>
 <script src="/assets/chat.js?v=3" defer data-greet-delay="<?= (int) cfg('ai_greet_delay', 12) ?>" data-greet-mode="<?= e((string) cfg('ai_greet_mode', 'bubble')) ?>" data-greet="<?= e($greet) ?>" data-greet-chips="<?= e(implode('|', $chips)) ?>" data-name="<?= e(chat_bot_name()) ?>" data-welcome="<?= e(trim((string) cfg('ai_welcome', '')) ?: 'Hi! 👋 Ask me anything about Veilo Browser or Veilo Proxies: plans, fingerprints, locations, setup or payment. You can also try them free.') ?>"></script>
@@ -54,6 +54,7 @@ function toggleTheme() {
       <a href="/proxies.php">Proxies</a>
       <a href="/#pricing">Pricing</a>
       <a href="/download.php">Download</a>
+      <a href="/tools.php">Free tools</a>
       <a href="/#faq">FAQ</a>
       <?php if ($user): ?>
         <a class="btn small" href="/account.php">My account</a>
@@ -87,6 +88,8 @@ function page_foot(): void
     <span class="links">
       <?php if (telegram_url() !== ''): ?><a href="<?= e(telegram_url()) ?>" target="_blank" rel="noopener">Telegram</a><?php endif; ?>
       <?php if ($support): ?><a href="<?= e(str_contains($support, '@') && !str_starts_with($support, 'http') ? 'mailto:' . $support : $support) ?>">Support</a><?php endif; ?>
+      <a href="/my-ip.php">What is my IP</a>
+      <a href="/fingerprint-test.php">Fingerprint test</a>
       <a href="/terms.php">Terms</a>
       <a href="/privacy.php">Privacy</a>
     </span>

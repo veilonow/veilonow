@@ -27,6 +27,59 @@ page_head('Veilo Browser — antidetect browser', 'Antidetect browser with a sep
 </section>
 
 <section>
+  <h2>Every profile is its own computer</h2>
+  <p class="sub">Open ten profiles side by side and each one looks like a different person on a different machine.</p>
+  <div class="isolation">
+    <div class="card"><span>🍪</span><b>Cookies &amp; storage</b><p>Logins, local storage and cache never cross between profiles.</p></div>
+    <div class="card"><span>🧬</span><b>Fingerprint</b><p>Canvas, WebGL, audio, fonts, CPU and screen, fixed per profile.</p></div>
+    <div class="card"><span>🌍</span><b>IP &amp; location</b><p>Its own proxy, with timezone and language to match.</p></div>
+    <div class="card"><span>🏷️</span><b>Name &amp; notes</b><p>Window titles, folders and notes so you always know which account is which.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Made for people who run many accounts</h2>
+  <div class="usecases">
+    <div class="card"><span>📣</span><h3>Agencies &amp; social media</h3><p>Run each client's Facebook, Instagram, TikTok and X accounts in their own profile.</p></div>
+    <div class="card"><span>🛒</span><h3>E-commerce sellers</h3><p>Keep Amazon, eBay and Etsy storefronts separate, each with its own location.</p></div>
+    <div class="card"><span>💸</span><h3>Affiliate &amp; ads</h3><p>Manage ad accounts and campaigns without one ban spreading to the rest.</p></div>
+    <div class="card"><span>🧪</span><h3>QA &amp; research</h3><p>Test sites as new visitors from other countries, or open untrusted links safely.</p></div>
+  </div>
+  <p class="muted center" style="font-size:13px; margin-top:12px">Platform names are their owners' trademarks. Veilo is not affiliated with them; follow each site's rules.</p>
+</section>
+
+<section id="automation">
+  <h2>Automate it</h2>
+  <p class="sub">A local API starts any profile and hands you a Chrome DevTools address for Playwright, Puppeteer or Selenium. There's also an MCP server so AI agents can drive profiles. Copy your token from <b>Settings → API</b> in the app.</p>
+  <div class="code-tabs" data-tabs>
+    <div class="tab-row"><button type="button" class="on" data-tab="py">Python</button><button type="button" data-tab="node">Node.js</button><button type="button" data-tab="curl">curl</button></div>
+<pre class="code" data-pane="py">import requests
+from playwright.sync_api import sync_playwright
+
+API, TOKEN, PROFILE = "http://127.0.0.1:40325", "YOUR_TOKEN", "PROFILE_ID"
+cdp = requests.post(f"{API}/profiles/{PROFILE}/start",
+                    headers={"Authorization": f"Bearer {TOKEN}"}).json()["cdp"]
+
+with sync_playwright() as p:
+    browser = p.chromium.connect_over_cdp(cdp["web_socket_debugger_url"])
+    page = browser.contexts[0].new_page()
+    page.goto("https://veilonow.io/fingerprint-test.php")</pre>
+<pre class="code" data-pane="node" hidden>import puppeteer from 'puppeteer-core';
+
+const API = 'http://127.0.0.1:40325', TOKEN = 'YOUR_TOKEN', PROFILE = 'PROFILE_ID';
+const res = await fetch(`${API}/profiles/${PROFILE}/start`, {
+  method: 'POST', headers: { Authorization: `Bearer ${TOKEN}` },
+});
+const { cdp } = await res.json();
+const browser = await puppeteer.connect({ browserWSEndpoint: cdp.web_socket_debugger_url });
+const page = await browser.newPage();
+await page.goto('https://veilonow.io/my-ip.php');</pre>
+<pre class="code" data-pane="curl" hidden>curl -X POST http://127.0.0.1:40325/profiles/PROFILE_ID/start \
+  -H "Authorization: Bearer YOUR_TOKEN" -d '{"headless": true}'</pre>
+  </div>
+</section>
+
+<section>
   <h2>Better with Veilo Proxies</h2>
   <p class="sub">One account for both. In the app, <b>Proxies → Veilo proxies</b> adds your Veilo connection, ready to attach to any profile.</p>
   <div class="grid">
@@ -35,6 +88,13 @@ page_head('Veilo Browser — antidetect browser', 'Antidetect browser with a sep
     <div class="card"><h3>Matching identity</h3><p>Timezone and language follow the exit location automatically, so each profile looks consistent.</p></div>
   </div>
   <p class="center" style="margin-top:18px"><a class="btn ghost" href="/proxies.php#pricing">See proxy packages</a></p>
+</section>
+
+<section>
+  <div class="trial-box">
+    <div><b>Check your setup.</b> Open our free <a href="/fingerprint-test.php">fingerprint test</a> and <a href="/my-ip.php">IP &amp; leak check</a> inside a profile to see exactly what sites see.</div>
+    <a class="btn small" href="/tools.php">Free tools</a>
+  </div>
 </section>
 
 <section>

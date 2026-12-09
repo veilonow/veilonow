@@ -37,3 +37,13 @@
   }, true);
   window.veiloTrack = function (label) { if (id) post({ e: 'click', id: id, l: label }, true); };
 })();
+
+// Tabs: [data-tabs] with buttons [data-tab=x] and panes [data-pane=x].
+document.querySelectorAll('[data-tabs]').forEach(function (box) {
+  box.querySelectorAll('[data-tab]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      box.querySelectorAll('[data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      box.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== b.getAttribute('data-tab'); });
+    });
+  });
+});
