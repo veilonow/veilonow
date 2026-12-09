@@ -4,19 +4,59 @@ $user = current_user();
 $trial = trial_plan();
 page_head('Veilo Proxies — private VLESS connections', 'Encrypted VLESS Reality proxies that work on any device and on networks that block ordinary VPNs. Pay with crypto.');
 ?>
-<div class="hero">
-  <img class="logo" src="/assets/logo.svg" alt="">
-  <h1>Veilo Proxies<br><span>Private, fast, hard to block.</span></h1>
-  <p class="lead">Encrypted VLESS Reality connections with a choice of exit locations. Use them in your own apps on any device, or one click away inside Veilo Browser.</p>
-  <div class="cta">
-    <?php if ($user): ?>
-      <a class="btn" href="/account.php">Go to my account</a>
-    <?php else: ?>
-      <a class="btn" href="<?= $trial['enabled'] ? '/signup.php?trial=1' : '/signup.php' ?>"><?= $trial['enabled'] ? 'Start free trial' : 'Get started' ?></a>
-    <?php endif; ?>
-    <a class="btn ghost" href="#pricing">See plans</a>
+<?php
+$sh = socks_available() ? socks_host() : 'vpn.veilonow.io';
+$sp = socks_available() ? (int) cfg('socks_port') : 10808;
+$px = "socks5h://USER:PASS@$sh:$sp";
+?>
+<div class="hero split">
+  <div>
+    <h1>Veilo Proxies<br><span>Private, fast, hard to block.</span></h1>
+    <p class="lead">Encrypted VLESS Reality, WireGuard or plain SOCKS5, with US mobile, rotating and sticky IPs. Use them in any app or tool, or one click away inside Veilo Browser.</p>
+    <div class="cta">
+      <?php if ($user): ?>
+        <a class="btn" href="/account.php">Go to my account</a>
+      <?php else: ?>
+        <a class="btn" href="<?= $trial['enabled'] ? '/signup.php?trial=1' : '/signup.php' ?>"><?= $trial['enabled'] ? 'Start free trial' : 'Get started' ?></a>
+      <?php endif; ?>
+      <a class="btn ghost" href="#pricing">See plans</a>
+    </div>
+    <p class="trust"><?= $trial['enabled'] ? 'Free trial: ' . e($trial['note']) . ' · ' : '' ?>No card needed · Instant activation</p>
   </div>
-  <p class="trust"><?= $trial['enabled'] ? 'Free trial: ' . e($trial['note']) . ' · ' : '' ?>No card needed · Instant activation</p>
+  <?php code_window('proxy-request.sh', [
+      'cURL' => "curl -x $px \\
+  https://ipinfo.io/json",
+      'Python' => "import requests  # pip install requests[socks]
+
+proxy = \"$px\"
+r = requests.get(\"https://ipinfo.io/json\",
+                 proxies={\"http\": proxy, \"https\": proxy})
+print(r.json())",
+      'Node' => "// npm i socks-proxy-agent
+import https from 'node:https';
+import { SocksProxyAgent } from 'socks-proxy-agent';
+
+const agent = new SocksProxyAgent('$px');
+https.get('https://ipinfo.io/json', { agent },
+  (res) => res.pipe(process.stdout));",
+      'Go' => "// golang.org/x/net/proxy
+d, _ := proxy.SOCKS5(\"tcp\", \"$sh:$sp\",
+    &proxy.Auth{User: \"USER\", Password: \"PASS\"}, proxy.Direct)
+c := &http.Client{Transport: &http.Transport{Dial: d.Dial}}
+res, _ := c.Get(\"https://ipinfo.io/json\")",
+  ], [
+      '$ run proxy-request',
+      'HTTP/2 200',
+      '{',
+      '  "ip": "172.56.18.44",',
+      '  "city": "Dallas",',
+      '  "region": "Texas",',
+      '  "country": "US",',
+      '  "org": "AS21928 T-Mobile USA, Inc.",',
+      '  "timezone": "America/Chicago"',
+      '}',
+      '✓ Exit: USA Mobile · new IP every 5 minutes',
+  ], 'Example response. Your own login is on your account page.'); ?>
 </div>
 
 <section>
@@ -55,24 +95,6 @@ page_head('Veilo Proxies — private VLESS connections', 'Encrypted VLESS Realit
     <?php if (wireguard_available()): ?><div class="card"><h3>WireGuard</h3><p>A .conf file and QR code for the official WireGuard app. Turn it on from your account.</p></div><?php endif; ?>
     <?php if (socks_available()): ?><div class="card"><h3>SOCKS5</h3><p>A <b>host:port:user:pass</b> login for GoLogin, AdsPower, Multilogin, scrapers and bots. Turn it on from your account.</p></div><?php endif; ?>
   </div>
-  <?php if (socks_available()): $sh = socks_host(); $sp = (int) cfg('socks_port'); ?>
-  <div class="code-tabs" data-tabs>
-    <div class="tab-row"><button type="button" class="on" data-tab="curl">curl</button><button type="button" data-tab="py">Python</button><button type="button" data-tab="node">Node.js</button></div>
-<pre class="code" data-pane="curl">curl -x socks5h://USER:PASS@<?= e($sh) ?>:<?= $sp ?> https://api.ipify.org</pre>
-<pre class="code" data-pane="py" hidden>import requests  # pip install requests[socks]
-
-proxy = "socks5h://USER:PASS@<?= e($sh) ?>:<?= $sp ?>"
-r = requests.get("https://api.ipify.org", proxies={"http": proxy, "https": proxy})
-print(r.text)</pre>
-<pre class="code" data-pane="node" hidden>// npm i socks-proxy-agent
-import https from 'node:https';
-import { SocksProxyAgent } from 'socks-proxy-agent';
-
-const agent = new SocksProxyAgent('socks5h://USER:PASS@<?= e($sh) ?>:<?= $sp ?>');
-https.get('https://api.ipify.org', { agent }, (res) => res.pipe(process.stdout));</pre>
-    <p class="muted" style="font-size:13px; margin:8px 0 0">USER and PASS are shown on your account page once you turn on SOCKS5.</p>
-  </div>
-  <?php endif; ?>
 </section>
 
 <section>

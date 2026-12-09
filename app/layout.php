@@ -37,8 +37,8 @@ function toggleTheme() {
   try { localStorage.setItem('theme', t); } catch (e) {}
 }
 </script>
-<link rel="stylesheet" href="/assets/app.css?v=16">
-<script src="/assets/a.js?v=4" defer></script>
+<link rel="stylesheet" href="/assets/app.css?v=17">
+<script src="/assets/a.js?v=6" defer></script>
 <?php if (chat_enabled() && !preg_match('#^/(admin|setup)#', (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))): ?>
 <?php [$greet, $chips] = chat_greeting((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), (bool) $user); ?>
 <script src="/assets/chat.js?v=3" defer data-greet-delay="<?= (int) cfg('ai_greet_delay', 12) ?>" data-greet-mode="<?= e((string) cfg('ai_greet_mode', 'bubble')) ?>" data-greet="<?= e($greet) ?>" data-greet-chips="<?= e(implode('|', $chips)) ?>" data-name="<?= e(chat_bot_name()) ?>" data-welcome="<?= e(trim((string) cfg('ai_welcome', '')) ?: 'Hi! 👋 Ask me anything about Veilo Browser or Veilo Proxies: plans, fingerprints, locations, setup or payment. You can also try them free.') ?>"></script>
@@ -98,6 +98,32 @@ function page_foot(): void
 </body>
 </html>
 <?php
+}
+
+/**
+ * A terminal-style code window with language tabs, Copy and Run. Run plays back $output
+ * line by line; it is a demo of what the request returns, not a live call.
+ * @param array<string,string> $tabs label => code
+ * @param string[] $output
+ */
+function code_window(string $file, array $tabs, array $output, string $footer = ''): void
+{
+    $first = array_key_first($tabs);
+    ?>
+    <div class="codewin" data-codewin>
+      <div class="cw-bar">
+        <span class="cw-dots"><i></i><i></i><i></i></span>
+        <span class="cw-file"><?= e($file) ?></span>
+        <span class="cw-actions"><button type="button" class="cw-copy">Copy</button><button type="button" class="cw-run">▶ Run</button></span>
+      </div>
+      <div class="cw-tabs">
+        <?php foreach ($tabs as $label => $code): ?><button type="button" class="<?= $label === $first ? 'on' : '' ?>" data-cw-tab="<?= e($label) ?>"><?= e($label) ?></button><?php endforeach; ?>
+      </div>
+      <?php foreach ($tabs as $label => $code): ?><pre class="cw-code" data-cw-pane="<?= e($label) ?>"<?= $label === $first ? '' : ' hidden' ?>><code><?= e($code) ?></code></pre><?php endforeach; ?>
+      <div class="cw-out" hidden><div class="cw-out-head"><span>Output</span><span class="cw-status"></span></div><pre data-lines="<?= e(json_encode($output)) ?>"></pre></div>
+      <?php if ($footer !== ''): ?><div class="cw-foot"><?= e($footer) ?></div><?php endif; ?>
+    </div>
+    <?php
 }
 
 function plan_card(string $id, array $p, bool $loggedIn): void

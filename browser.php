@@ -5,15 +5,59 @@ $trial = browser_trial();
 $download = (string) cfg('browser_download_url', 'https://github.com/veilonow/browser/releases/latest');
 page_head('Veilo Browser — antidetect browser', 'Antidetect browser with a separate fingerprint, proxy and cookies for every profile. Built for Veilo proxies.');
 ?>
-<div class="hero">
-  <img class="logo" src="/assets/logo.svg" alt="">
-  <h1>Veilo Browser<br><span>A separate identity for every account.</span></h1>
-  <p class="lead">Run many accounts side by side. Each profile has its own fingerprint, proxy, cookies and storage, so sites see separate, ordinary computers.</p>
-  <div class="cta">
-    <a class="btn" href="#download">Download for Windows</a>
-    <a class="btn ghost" href="#pricing">See plans</a>
+<div class="hero split">
+  <div>
+    <h1>Veilo Browser<br><span>A separate identity for every account.</span></h1>
+    <p class="lead">Run many accounts side by side. Each profile has its own fingerprint, proxy, cookies and storage, so sites see separate, ordinary computers. Drive it by hand or from code.</p>
+    <div class="cta">
+      <a class="btn" href="#download">Download for Windows</a>
+      <a class="btn ghost" href="#pricing">See plans</a>
+    </div>
+    <p class="trust">Free <?= (int) $trial['days'] ?>-day trial with <?= (int) $trial['profiles'] ?> profiles<?= trial_plan()['enabled'] ? ' and Veilo proxies (' . e(trial_plan()['note']) . ')' : '' ?> · starts when you first sign in to the app</p>
   </div>
-  <p class="trust">Free <?= (int) $trial['days'] ?>-day trial with <?= (int) $trial['profiles'] ?> profiles<?= trial_plan()['enabled'] ? ' and Veilo proxies (' . e(trial_plan()['note']) . ')' : '' ?> · starts when you first sign in to the app</p>
+  <?php code_window('start-profile.py', [
+      'Python' => <<<'CODE'
+import requests
+from playwright.sync_api import sync_playwright
+
+API, TOKEN = "http://127.0.0.1:40325", "YOUR_TOKEN"
+cdp = requests.post(f"{API}/profiles/shop-us-3/start",
+    headers={"Authorization": f"Bearer {TOKEN}"}).json()["cdp"]
+
+with sync_playwright() as p:
+    browser = p.chromium.connect_over_cdp(cdp["web_socket_debugger_url"])
+    page = browser.contexts[0].new_page()
+    page.goto("https://veilonow.io/my-ip.php")
+CODE,
+      'Node' => <<<'CODE'
+import puppeteer from 'puppeteer-core';
+
+const API = 'http://127.0.0.1:40325', TOKEN = 'YOUR_TOKEN';
+const res = await fetch(`${API}/profiles/shop-us-3/start`, {
+  method: 'POST', headers: { Authorization: `Bearer ${TOKEN}` },
+});
+const { cdp } = await res.json();
+const browser = await puppeteer.connect({ browserWSEndpoint: cdp.web_socket_debugger_url });
+const page = await browser.newPage();
+await page.goto('https://veilonow.io/my-ip.php');
+CODE,
+      'cURL' => <<<'CODE'
+curl -X POST http://127.0.0.1:40325/profiles/shop-us-3/start \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -d '{"headless": true}'
+CODE,
+  ], [
+      '$ python start-profile.py',
+      '✓ Profile "Shop US #3" started · pid 18244',
+      '  cdp  ws://127.0.0.1:52811/devtools/browser/7c1e9a…',
+      '  proxy  Veilo · USA Mobile',
+      '  fingerprint  Windows 11 · RTX 3060',
+      '→ https://veilonow.io/my-ip.php',
+      '  IP 172.56.18.44 · US · T-Mobile USA',
+      '  timezone America/Chicago ✓ matches IP',
+      '  WebRTC no leak ✓',
+      '✓ Done in one profile, ready for the next',
+  ], 'Example run. Copy your API token from Settings → API in the app.'); ?>
 </div>
 
 <section>
@@ -51,32 +95,7 @@ page_head('Veilo Browser — antidetect browser', 'Antidetect browser with a sep
 <section id="automation">
   <h2>Automate it</h2>
   <p class="sub">A local API starts any profile and hands you a Chrome DevTools address for Playwright, Puppeteer or Selenium. There's also an MCP server so AI agents can drive profiles. Copy your token from <b>Settings → API</b> in the app.</p>
-  <div class="code-tabs" data-tabs>
-    <div class="tab-row"><button type="button" class="on" data-tab="py">Python</button><button type="button" data-tab="node">Node.js</button><button type="button" data-tab="curl">curl</button></div>
-<pre class="code" data-pane="py">import requests
-from playwright.sync_api import sync_playwright
-
-API, TOKEN, PROFILE = "http://127.0.0.1:40325", "YOUR_TOKEN", "PROFILE_ID"
-cdp = requests.post(f"{API}/profiles/{PROFILE}/start",
-                    headers={"Authorization": f"Bearer {TOKEN}"}).json()["cdp"]
-
-with sync_playwright() as p:
-    browser = p.chromium.connect_over_cdp(cdp["web_socket_debugger_url"])
-    page = browser.contexts[0].new_page()
-    page.goto("https://veilonow.io/fingerprint-test.php")</pre>
-<pre class="code" data-pane="node" hidden>import puppeteer from 'puppeteer-core';
-
-const API = 'http://127.0.0.1:40325', TOKEN = 'YOUR_TOKEN', PROFILE = 'PROFILE_ID';
-const res = await fetch(`${API}/profiles/${PROFILE}/start`, {
-  method: 'POST', headers: { Authorization: `Bearer ${TOKEN}` },
-});
-const { cdp } = await res.json();
-const browser = await puppeteer.connect({ browserWSEndpoint: cdp.web_socket_debugger_url });
-const page = await browser.newPage();
-await page.goto('https://veilonow.io/my-ip.php');</pre>
-<pre class="code" data-pane="curl" hidden>curl -X POST http://127.0.0.1:40325/profiles/PROFILE_ID/start \
-  -H "Authorization: Bearer YOUR_TOKEN" -d '{"headless": true}'</pre>
-  </div>
+  <p class="center"><a class="btn ghost" href="#">See the example at the top</a></p>
 </section>
 
 <section>

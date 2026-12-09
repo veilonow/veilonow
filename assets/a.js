@@ -47,3 +47,47 @@ document.querySelectorAll('[data-tabs]').forEach(function (box) {
     });
   });
 });
+
+// Code windows: tabs, light syntax colouring, Copy, and Run (plays back the sample output).
+document.querySelectorAll('[data-codewin]').forEach(function (w) {
+  var esc = function (t) { return t.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
+  w.querySelectorAll('.cw-code code').forEach(function (c) {
+    var src = c.textContent, out = '', re = /((?:^|(?<=\s))(?:#|\/\/)[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`[^`]*`)|\b(import|from|const|let|await|async|with|as|def|return|package|func|if|err|nil|new|curl)\b|\b(\d+)\b|\b([A-Za-z_]\w*)(?=\()/g, last = 0, m;
+    while ((m = re.exec(src))) {
+      out += esc(src.slice(last, m.index));
+      var cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : m[4] ? 'n' : 'f';
+      out += '<span class="' + cls + '">' + esc(m[0]) + '</span>'; last = re.lastIndex;
+    }
+    c.innerHTML = out + esc(src.slice(last));
+  });
+  var tabs = w.querySelectorAll('[data-cw-tab]'), panes = w.querySelectorAll('[data-cw-pane]');
+  var current = function () { return w.querySelector('[data-cw-pane]:not([hidden])'); };
+  tabs.forEach(function (b) {
+    b.addEventListener('click', function () {
+      tabs.forEach(function (x) { x.classList.toggle('on', x === b); });
+      panes.forEach(function (p) { p.hidden = p.getAttribute('data-cw-pane') !== b.getAttribute('data-cw-tab'); });
+    });
+  });
+  var copy = w.querySelector('.cw-copy');
+  copy.addEventListener('click', function () {
+    navigator.clipboard.writeText(current().textContent).then(function () { copy.textContent = 'Copied ✓'; setTimeout(function () { copy.textContent = 'Copy'; }, 1500); });
+  });
+  var run = w.querySelector('.cw-run'), out = w.querySelector('.cw-out'), pre = out.querySelector('pre'), status = out.querySelector('.cw-status');
+  var lines = JSON.parse(pre.getAttribute('data-lines') || '[]');
+  run.addEventListener('click', function () {
+    run.disabled = true; run.textContent = '● Running'; out.hidden = false; pre.innerHTML = '<span class="cw-cursor"></span>'; status.textContent = '';
+    var t0 = performance.now(), i = 0;
+    setTimeout(function next() {
+      if (i >= lines.length) {
+        pre.innerHTML = pre.innerHTML.replace('<span class="cw-cursor"></span>', '');
+        status.textContent = '✓ ' + Math.round(performance.now() - t0) + ' ms';
+        run.disabled = false; run.textContent = '▶ Run'; return;
+      }
+      var l = lines[i++], cls = /^\s*(✓|HTTP\/)/.test(l) ? 'ok' : /^\s*(\$|#)/.test(l) ? 'dim' : '';
+      pre.innerHTML = pre.innerHTML.replace('<span class="cw-cursor"></span>', '') + (cls ? '<span class="' + cls + '">' + esc(l) + '</span>' : esc(l)) + '\n<span class="cw-cursor"></span>';
+      setTimeout(next, i === 1 ? 650 : 70);
+    }, 350);
+  });
+  // Play the hero demo once on its own, so visitors see the result without clicking.
+  if (w.closest('.hero') && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(function () { run.click(); }, 900);
+});
