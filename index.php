@@ -61,6 +61,53 @@ page_head(cfg('site_name', 'Veilo') . ' — antidetect browser and private proxi
   </div>
 </section>
 
+<?php
+$demoHost = socks_available() ? socks_host() : 'vpn.veilonow.io';
+$demoPort = socks_available() ? (int) cfg('socks_port') : 10808;
+?>
+<section id="demo">
+  <h2>See it in action</h2>
+  <p class="sub">A few lines of code is all it takes. Press <b>Run</b> on either one.</p>
+  <div class="demo-grid">
+    <div>
+      <div class="demo-label"><span class="kicker">Veilo Proxies</span><a href="/proxies.php">Explore proxies →</a></div>
+      <?php code_window('proxy-request.sh', [
+          'cURL' => "curl -x socks5h://USER:PASS@$demoHost:$demoPort \\
+  https://ipinfo.io/json",
+          'Python' => "import requests
+
+proxy = \"socks5h://USER:PASS@$demoHost:$demoPort\"
+print(requests.get(\"https://ipinfo.io/json\",
+      proxies={\"https\": proxy}).json())",
+      ], [
+          '$ run proxy-request',
+          'HTTP/2 200',
+          '{ "ip": "172.56.18.44", "country": "US",',
+          '  "org": "AS21928 T-Mobile USA, Inc." }',
+          '✓ Exit: USA Mobile · new IP every 5 minutes',
+      ], 'Example response'); ?>
+    </div>
+    <div>
+      <div class="demo-label"><span class="kicker">Veilo Browser</span><a href="/browser.php">Explore the browser →</a></div>
+      <?php code_window('start-profile.py', [
+          'Python' => "cdp = requests.post(f\"{API}/profiles/shop-us-3/start\",
+    headers={\"Authorization\": f\"Bearer {TOKEN}\"}).json()[\"cdp\"]
+
+browser = p.chromium.connect_over_cdp(cdp[\"web_socket_debugger_url\"])
+browser.contexts[0].new_page().goto(\"https://veilonow.io/my-ip.php\")",
+          'cURL' => "curl -X POST http://127.0.0.1:40325/profiles/shop-us-3/start \\
+  -H \"Authorization: Bearer YOUR_TOKEN\"",
+      ], [
+          '$ python start-profile.py',
+          '✓ Profile "Shop US #3" started',
+          '  fingerprint  Windows 11 · RTX 3060',
+          '  proxy  Veilo · USA Mobile',
+          '✓ IP 172.56.18.44 · timezone matches · no WebRTC leak',
+      ], 'Example run'); ?>
+    </div>
+  </div>
+</section>
+
 <section id="together">
   <h2>Better together</h2>
   <p class="sub">One Veilo account runs both. No hosts, ports or passwords to copy.</p>

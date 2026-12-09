@@ -318,3 +318,10 @@ a.tool-card p { color: var(--muted); margin: 0; }
 .cw-cursor { display: inline-block; width: 7px; height: 14px; background: #8b7bff; vertical-align: -2px; animation: cwblink 1s steps(1) infinite; }
 @keyframes cwblink { 50% { opacity: 0; } }
 .cw-foot { padding: 8px 18px 12px; font-size: 12px; color: #6b6892; border-top: 1px solid rgba(255,255,255,.04); }
+.demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
+.demo-label { display: flex; justify-content: space-between; align-items: baseline; margin: 0 4px 10px; font-size: 14px; }
+.demo-label .kicker { font-size: 13px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--accent); }
+.demo-grid .cw-code { min-height: 130px; }
+.demo-grid > div { display: flex; flex-direction: column; }
+.demo-grid .codewin { flex: 1; display: flex; flex-direction: column; }
+.demo-grid .cw-code:not([hidden]) { flex: 1; }

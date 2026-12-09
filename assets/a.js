@@ -89,5 +89,13 @@ document.querySelectorAll('[data-codewin]').forEach(function (w) {
     }, 350);
   });
   // Play the hero demo once on its own, so visitors see the result without clicking.
-  if (w.closest('.hero') && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(function () { run.click(); }, 900);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (w.closest('.hero')) setTimeout(function () { run.click(); }, 900);
+  else if ('IntersectionObserver' in window) {
+    // Elsewhere, play once the first time the window scrolls into view.
+    var io = new IntersectionObserver(function (es) {
+      if (es[0].isIntersecting) { io.disconnect(); setTimeout(function () { run.click(); }, 300); }
+    }, { threshold: 0.6 });
+    io.observe(w);
+  }
 });
