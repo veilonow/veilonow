@@ -37,7 +37,7 @@ function toggleTheme() {
   try { localStorage.setItem('theme', t); } catch (e) {}
 }
 </script>
-<link rel="stylesheet" href="/assets/app.css?v=18x">
+<link rel="stylesheet" href="/assets/app.css?v=18z">
 <script src="/assets/a.js?v=7" defer></script>
 <?php if (chat_enabled() && !preg_match('#^/(admin|setup)#', (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))): ?>
 <?php [$greet, $chips] = chat_greeting((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), (bool) $user); ?>
@@ -124,6 +124,27 @@ function code_window(string $file, array $tabs, array $output, string $footer = 
       <?php if ($footer !== ''): ?><div class="cw-foot"><?= e($footer) ?></div><?php endif; ?>
     </div>
     <?php
+}
+
+/** The shiny Veilo Browser free-trial callout: 'pill' for heroes and cards, 'banner' for sections. */
+function browser_trial_badge(string $style = 'pill'): void
+{
+    $t = browser_trial();
+    $proxy = trial_plan()['enabled'] ? ' + Veilo proxies (' . trial_plan()['note'] . ')' : '';
+    if ($style === 'banner') {
+        ?>
+        <div class="trial-shine banner">
+          <div class="ts-text">
+            <span class="ts-gift">🎁</span>
+            <div><b>Try Veilo Browser free for <?= (int) $t['days'] ?> days</b>
+              <span><?= (int) $t['profiles'] ?> profiles<?= e($proxy) ?> · no card · starts when you first sign in to the app</span></div>
+          </div>
+          <a class="btn" href="/browser.php#download">Download &amp; start free</a>
+        </div>
+        <?php
+        return;
+    }
+    ?><a class="trial-shine pill" href="/browser.php#download">🎁 <b>FREE <?= (int) $t['days'] ?>-DAY TRIAL</b> · <?= (int) $t['profiles'] ?> profiles<?= e($proxy !== '' ? ' + proxies' : '') ?> · no card</a><?php
 }
 
 function plan_card(string $id, array $p, bool $loggedIn): void

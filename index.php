@@ -11,6 +11,7 @@ page_head(cfg('site_name', 'Veilo') . ' — antidetect browser and private proxi
 ?>
 <div class="hero">
   <img class="logo" src="/assets/logo.svg" alt="">
+  <div><?php browser_trial_badge(); ?></div>
   <h1>Run every account as its own person.<br><span>Browser and proxies, built to work together.</span></h1>
   <p class="lead">Veilo Browser gives each profile a separate fingerprint, cookies and proxy. Veilo Proxies give you private, hard-to-block connections. Use both from one account, or just the part you need.</p>
   <div class="cta">
@@ -27,6 +28,7 @@ page_head(cfg('site_name', 'Veilo') . ' — antidetect browser and private proxi
     <div class="product featured">
       <span class="kicker">Antidetect browser</span>
       <h3>Veilo Browser</h3>
+      <?php browser_trial_badge(); ?>
       <p>For running many accounts side by side without them being linked.</p>
       <ul>
         <li>A separate, stable fingerprint for every profile</li>
@@ -37,8 +39,8 @@ page_head(cfg('site_name', 'Veilo') . ' — antidetect browser and private proxi
       </ul>
       <?php if ($bPlans): ?><div class="from">From <b><?= e(money($minPrice($bPlans), plan_currency())) ?></b> / month · <?= (int) $bTrial['days'] ?>-day free trial</div><?php endif; ?>
       <div class="actions">
-        <a class="btn" href="/browser.php">Explore the browser</a>
-        <a class="btn ghost" href="/browser.php#download">Download</a>
+        <a class="btn" href="/browser.php#download">Start free trial</a>
+        <a class="btn ghost" href="/browser.php">Explore the browser</a>
       </div>
     </div>
     <div class="product">

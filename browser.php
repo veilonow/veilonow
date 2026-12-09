@@ -7,13 +7,14 @@ page_head('Veilo Browser — antidetect browser', 'Antidetect browser with a sep
 ?>
 <div class="hero split">
   <div>
+    <?php browser_trial_badge(); ?>
     <h1>Veilo Browser<br><span>A separate identity for every account.</span></h1>
     <p class="lead">Run many accounts side by side. Each profile has its own fingerprint, proxy, cookies and storage, so sites see separate, ordinary computers. Drive it by hand or from code.</p>
     <div class="cta">
-      <a class="btn" href="#download">Download for Windows</a>
+      <a class="btn" href="#download">Download &amp; start free trial</a>
       <a class="btn ghost" href="#pricing">See plans</a>
     </div>
-    <p class="trust">Free <?= (int) $trial['days'] ?>-day trial with <?= (int) $trial['profiles'] ?> profiles<?= trial_plan()['enabled'] ? ' and Veilo proxies (' . e(trial_plan()['note']) . ')' : '' ?> · starts when you first sign in to the app</p>
+    <p class="trust">No card needed · Pay later with crypto · Cancel any time</p>
   </div>
   <?php code_window('start-profile.py', [
       'Python' => <<<'CODE'
@@ -124,6 +125,7 @@ CODE,
 <section id="pricing">
   <h2>Plans</h2>
   <p class="sub">Paid monthly in crypto. Buying again adds 30 days to your current end date.</p>
+  <?php browser_trial_badge('banner'); ?>
   <div class="plans">
     <?php foreach (browser_plans() as $code => $p) { browser_plan_card($code, $p, (bool) $user); } ?>
   </div>

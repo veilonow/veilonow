@@ -325,3 +325,24 @@ a.tool-card p { color: var(--muted); margin: 0; }
 .demo-grid > div { display: flex; flex-direction: column; }
 .demo-grid .codewin { flex: 1; display: flex; flex-direction: column; }
 .demo-grid .cw-code:not([hidden]) { flex: 1; }
+/* Shiny free-trial callout */
+.trial-shine { position: relative; overflow: hidden; color: #fff; text-decoration: none;
+  background: linear-gradient(110deg, #5b47f5, #8b7bff 35%, #ff6fd8 60%, #8b7bff 80%, #5b47f5);
+  background-size: 250% 100%; animation: tsflow 6s ease-in-out infinite;
+  box-shadow: 0 10px 34px -10px rgba(139,123,255,.75), 0 0 0 1px rgba(255,255,255,.18) inset; }
+.trial-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.55) 48%, transparent 66%);
+  transform: translateX(-120%); animation: tsshine 3.2s ease-in-out infinite; pointer-events: none; }
+.trial-shine:hover { text-decoration: none; filter: brightness(1.08); }
+.trial-shine.pill { display: inline-block; border-radius: 99px; padding: 8px 16px; font-size: 13px; letter-spacing: .2px; margin: 18px 0 2px; }
+.trial-shine.pill b { letter-spacing: .8px; }
+.product .trial-shine.pill { margin: 6px 0 12px; }
+.trial-shine.banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-radius: 18px; padding: 18px 22px; margin: 0 0 22px; }
+.trial-shine.banner .ts-text { display: flex; align-items: center; gap: 14px; }
+.trial-shine.banner .ts-gift { font-size: 34px; }
+.trial-shine.banner b { display: block; font-size: 20px; letter-spacing: -.2px; }
+.trial-shine.banner span:not(.ts-gift) { opacity: .92; font-size: 14px; }
+.trial-shine.banner .btn { background: #fff; color: #4a36e0; box-shadow: none; position: relative; z-index: 1; }
+@keyframes tsflow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes tsshine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .trial-shine, .trial-shine::after { animation: none; } }
+.trial-shine.pill { width: fit-content; align-self: flex-start; }
