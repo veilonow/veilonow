@@ -88,6 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $new['base_url'] = rtrim($new['base_url'], '/');
     $new['panel_url'] = rtrim($new['panel_url'], '/');
+    $new['first_topup_bonus'] = max(0, min(100, (int) ($_POST['first_topup_bonus'] ?? 25)));
     $new['socks_inbound_id'] = max(0, (int) ($_POST['socks_inbound_id'] ?? 0));
     $new['wg_inbound_id'] = max(0, (int) ($_POST['wg_inbound_id'] ?? 0));
     $new['socks_port'] = 0;
@@ -180,6 +181,7 @@ if (!$firstRun) {
     <h3 style="margin:26px 0 0">Shop</h3>
     <?php field('site_name', 'Shop name', $cfg['site_name']); ?>
     <?php field('base_url', 'Website address', $cfg['base_url'], 'url', 'e.g. https://veilonow.io'); ?>
+    <?php field('first_topup_bonus', 'First wallet top-up bonus (%)', (string) ($cfg['first_topup_bonus'] ?? 25), 'text', 'Extra credit added to a customer\'s first wallet top-up, e.g. 25 turns €40 into €50. 0 turns it off.'); ?>
     <?php field('telegram_url', 'Telegram channel', $cfg['telegram_url'], 'text', 'Shown in the footer, on the homepage, in emails and by the chat assistant. Clear it to hide.'); ?>
     <?php field('support_contact', 'Support contact (email or link)', $cfg['support_contact'], 'text', 'Shown in the footer, e.g. support@veilonow.io or https://t.me/yourchannel'); ?>
 

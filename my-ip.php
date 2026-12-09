@@ -26,7 +26,7 @@ page_head('What is my IP? Free IP, location and WebRTC leak check', 'See the IP 
 <section>
   <h2 style="text-align:left; margin-bottom:4px">Leak checks</h2>
   <p class="muted" style="margin:0 0 16px">A proxy only hides you if your browser agrees with it. These run in your browser; nothing is stored.</p>
-  <div class="checks">
+  <div class="leak-checks">
     <div class="card check" id="c-webrtc"><b>WebRTC</b><span class="res">Checking…</span><p class="muted">Video-call features can reveal your real IP around a proxy.</p></div>
     <div class="card check" id="c-tz"><b>Timezone</b><span class="res">Checking…</span><p class="muted">Your computer's clock zone should match the IP's location.</p></div>
     <div class="card check" id="c-lang"><b>Language</b><span class="res">Checking…</span><p class="muted">Browser language compared with the IP's country.</p></div>

@@ -22,8 +22,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'sort' => (int) ($_POST['sort'] ?? 0),
             'routes' => $routeIds,
         ];
-        if ($f['name'] === '' || $f['days'] < 1 || $f['price'] <= 0) {
-            flash('A package needs a name, at least 1 day and a price above 0.', 'err');
+        if ($f['name'] === '' || $f['days'] < 0 || ($f['days'] < 1 && $f['gb'] <= 0) || $f['price'] <= 0) {
+            flash('A package needs a name, a price above 0, and at least 1 day (0 days is allowed only for data packages that never expire).', 'err');
             redirect('/admin-packages.php' . ($id ? '?edit=' . $id : '?new=1'));
         }
         if ($id) {
@@ -112,7 +112,7 @@ page_head('Packages');
       <label><input type="checkbox" name="enabled" value="1" <?= $pk['enabled'] ? 'checked' : '' ?>> For sale</label>
       <label><input type="checkbox" name="popular" value="1" <?= $pk['popular'] ? 'checked' : '' ?>> Highlight as “Most popular”</label>
     </div>
-    <div class="hint">Unlimited packages (0 GB) add their days to the customer's time left. Packages with data start a fresh allowance for their number of days.</div>
+    <div class="hint">Unlimited packages (0 GB) add their days to the customer's time left. Packages with data start a fresh allowance for their number of days. A data package with <b>0 days never expires</b>: buying it removes the end date from the account, so all remaining data lasts until used.</div>
     <button class="btn" type="submit">Save package</button>
   </form>
   <p class="center"><a href="/admin-packages.php">Cancel</a></p>

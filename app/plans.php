@@ -12,6 +12,8 @@ function package_row_to_plan(array $r): array
         'id' => (int) $r['id'],
         'code' => $r['code'],
         'type' => $gb > 0 ? 'data' : 'time',
+        // A data package with 0 days never expires: its GB last until used.
+        'forever' => $gb > 0 && (int) $r['days'] === 0,
         'name' => $r['name'],
         'days' => (int) $r['days'],
         'gb' => $gb,
@@ -119,6 +121,20 @@ function migrate_packages_v2(PDO $pdo): void
     }
     $pdo->exec("INSERT INTO meta(k, v) VALUES ('packages_v2', '1')");
     $pdo->commit();
+}
+
+/** Never-expiring data packs at about €5 per GB (owner's decision, Dec 2026). */
+function migrate_packages_forever(PDO $pdo): void
+{
+    $pdo->exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+    if ($pdo->query("SELECT 1 FROM meta WHERE k = 'packages_forever'")->fetchColumn()) {
+        return;
+    }
+    $ins = $pdo->prepare("INSERT INTO packages(code, name, days, gb, price, note, popular, enabled, sort, routes) VALUES (?,?,0,?,?,?,0,1,?,'')");
+    foreach ([['f5', 'Forever · 5 GB', 5, 25.00], ['f10', 'Forever · 10 GB', 10, 50.00], ['f25', 'Forever · 25 GB', 25, 125.00]] as $i => $s) {
+        $ins->execute([$s[0], $s[1], $s[2], $s[3], 'Never expires · all locations', 500 + $i * 10]);
+    }
+    $pdo->exec("INSERT INTO meta(k, v) VALUES ('packages_forever', '1')");
 }
 
 /** Proxy trial raised to match the 3-day browser trial (owner's decision, Dec 2026). */

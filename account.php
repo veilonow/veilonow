@@ -254,6 +254,9 @@ page_head('My account');
       <span style="font-size:26px; font-weight:800"><?= e(money_cents($wallet)) ?></span>
     </div>
     <p class="muted">Top up once with crypto, then buy packages, browser plans, bundles and premium fingerprints in one click, with no new payment each time.</p>
+    <?php if (first_topup_bonus_pct() > 0 && !has_topped_up((int) $user['id'])): ?>
+      <div class="bonus-note">🎁 <b>+<?= first_topup_bonus_pct() ?>% on your first top-up.</b> Top up €40 and get €<?= 40 + intdiv(40 * first_topup_bonus_pct(), 100) ?> to spend.</div>
+    <?php endif; ?>
     <div style="display:flex; gap:10px; flex-wrap:wrap">
       <?php foreach (WALLET_TOPUPS as $eur): ?>
         <form method="post" action="/buy.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="plan" value="<?= e(WALLET_PREFIX . $eur) ?>"><button class="btn small<?= $eur === 25 ? '' : ' ghost' ?>" type="submit">+ <?= e(money($eur, plan_currency())) ?></button></form>
@@ -281,8 +284,15 @@ page_head('My account');
     <?php foreach ($grp as $id => $p) { plan_card($id, $p, true); } ?>
   </div>
   <?php endif; ?>
-  <?php $grp = array_filter(plans(), static fn ($p) => $p['type'] === 'data'); if ($grp): ?>
+  <?php $grp = array_filter(plans(), static fn ($p) => $p['type'] === 'data' && empty($p['forever'])); if ($grp): ?>
   <div class="group-title">Data packs</div>
+  <div class="plans">
+    <?php foreach ($grp as $id => $p) { plan_card($id, $p, true); } ?>
+  </div>
+  <?php endif; ?>
+  <?php $grp = array_filter(plans(), static fn ($p) => !empty($p['forever'])); if ($grp): ?>
+  <div class="group-title">Never expires</div>
+  <p class="muted" style="margin:-4px 0 12px">Pay a little more per GB and keep your data until you use it. No end date, no rush.</p>
   <div class="plans">
     <?php foreach ($grp as $id => $p) { plan_card($id, $p, true); } ?>
   </div>

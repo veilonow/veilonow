@@ -66,6 +66,31 @@ function wallet_credit(int $userId, int $amountCents, string $kind, string $note
     return wallet_balance($userId);
 }
 
+/** Percentage added to a customer's first wallet top-up; 0 turns the offer off. */
+function first_topup_bonus_pct(): int
+{
+    return max(0, min(100, (int) cfg('first_topup_bonus', 25)));
+}
+
+function has_topped_up(int $userId): bool
+{
+    $q = db()->prepare("SELECT 1 FROM wallet_tx WHERE user_id = ? AND kind = 'topup' LIMIT 1");
+    $q->execute([$userId]);
+    return (bool) $q->fetchColumn();
+}
+
+/** Credits a paid top-up, plus the first-top-up bonus when this is the customer's first. */
+function wallet_topup_credit(int $userId, int $amountCents, string $note, int $orderId): int
+{
+    $first = !has_topped_up($userId);
+    $balance = wallet_credit($userId, $amountCents, 'topup', $note, $orderId);
+    $pct = first_topup_bonus_pct();
+    if ($first && $pct > 0 && $amountCents > 0) {
+        $balance = wallet_credit($userId, intdiv($amountCents * $pct, 100), 'bonus', "First top-up bonus (+$pct%)", $orderId);
+    }
+    return $balance;
+}
+
 /**
  * Takes money if the balance covers it, atomically, so two clicks can never spend
  * the same euros twice. Returns false (and changes nothing) when it does not.

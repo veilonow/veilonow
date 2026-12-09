@@ -36,7 +36,7 @@ function apply_plan(array $user, array $plan, ?Panel $panel = null): array
             'email' => $clientEmail,
             'subId' => $subId,
             'totalGB' => (int) $plan['bytes'],
-            'expiryTime' => $nowMs + $plan['days'] * $dayMs,
+            'expiryTime' => !empty($plan['forever']) ? 0 : $nowMs + $plan['days'] * $dayMs,
             'limitIp' => (int) cfg('limit_ip', 0),
             'enable' => true,
             'comment' => $user['email'],
@@ -92,7 +92,7 @@ function renewal_fields(array $user, array $plan, array $current, int $nowMs): a
     $expiry = (int) ($c['expiryTime'] ?? 0);
     $total = (int) ($c['totalGB'] ?? 0);
     $used = (int) ($current['usedTraffic'] ?? 0);
-    $timeLeft = $expiry > $nowMs;
+    $timeLeft = $expiry === 0 || $expiry > $nowMs;
     $dataLeft = $total === 0 || $used < $total;
     $active = $c && !empty($c['enable']) && $timeLeft && $dataLeft;
     $newEnd = $nowMs + $plan['days'] * $dayMs;
@@ -105,6 +105,10 @@ function renewal_fields(array $user, array $plan, array $current, int $nowMs): a
     $bytes = (int) $plan['bytes'];
     if ($active && $user['plan_kind'] === 'data' && $total > 0) {
         $bytes += $total - $used;
+    }
+    // 0 = never expires: a forever pack, or an account that already has no end date.
+    if (!empty($plan['forever']) || ($active && $expiry === 0)) {
+        return ['totalGB' => $bytes, 'expiryTime' => 0, 'enable' => true];
     }
     return ['totalGB' => $bytes, 'expiryTime' => $active ? max($newEnd, $expiry) : $newEnd, 'enable' => true];
 }
@@ -170,7 +174,7 @@ function fulfil_order(int $orderId): void
             throw new RuntimeException('Order refers to a missing user or plan.');
         }
         $fields = match ($plan['product'] ?? '') {
-            'wallet' => ['balance' => wallet_credit((int) $user['id'], cents((float) $order['amount']), 'topup', $plan['name'], $orderId)],
+            'wallet' => ['balance' => wallet_topup_credit((int) $user['id'], cents((float) $order['amount']), $plan['name'], $orderId)],
             'bundle' => apply_bundle($user, $plan),
             'browser' => apply_browser_plan($user, $plan),
             default => apply_plan($user, $plan),

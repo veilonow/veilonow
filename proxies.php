@@ -109,8 +109,15 @@ https.get('https://api.ipify.org', { agent }, (res) => res.pipe(process.stdout))
     <?php foreach ($grp as $id => $p) { plan_card($id, $p, (bool) $user); } ?>
   </div>
   <?php endif; ?>
-  <?php $grp = array_filter(plans(), static fn ($p) => $p['type'] === 'data'); if ($grp): ?>
+  <?php $grp = array_filter(plans(), static fn ($p) => $p['type'] === 'data' && empty($p['forever'])); if ($grp): ?>
   <div class="group-title">Data packs</div>
+  <div class="plans">
+    <?php foreach ($grp as $id => $p) { plan_card($id, $p, (bool) $user); } ?>
+  </div>
+  <?php endif; ?>
+  <?php $grp = array_filter(plans(), static fn ($p) => !empty($p['forever'])); if ($grp): ?>
+  <div class="group-title">Never expires</div>
+  <p class="muted" style="margin:-4px 0 12px">Pay a little more per GB and keep your data until you use it. No end date, no rush.</p>
   <div class="plans">
     <?php foreach ($grp as $id => $p) { plan_card($id, $p, (bool) $user); } ?>
   </div>

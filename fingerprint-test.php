@@ -18,7 +18,7 @@ page_head('Browser fingerprint test — how unique is your browser?', 'Free brow
 <section>
   <h2 style="text-align:left; margin-bottom:4px">Consistency checks</h2>
   <p class="muted" style="margin:0 0 16px">A fingerprint that contradicts itself is easier to flag than a common one.</p>
-  <div class="checks" id="checks"></div>
+  <div class="leak-checks" id="checks"></div>
 </section>
 
 <section>
@@ -138,7 +138,7 @@ page_head('Browser fingerprint test — how unique is your browser?', 'Free brow
     var tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td');
     a.textContent = r[1]; b.textContent = r[2]; tr.append(a, b); tbl.appendChild(tr);
   });
-  var box = document.getElementById('checks');
+  var box = document.getElementById("checks");
   checks.forEach(function (c) {
     var d = document.createElement('div'); d.className = 'card check ' + c[0];
     var b = document.createElement('b'); b.textContent = c[1];

@@ -271,7 +271,7 @@ html:not(.os-js) .os-tabs { display: none; }
 .tool-ip { font-size: clamp(24px, 5vw, 40px); font-weight: 800; letter-spacing: -.5px; margin: 6px 0 12px; word-break: break-all; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .tool-grid .card b { display: block; margin-top: 4px; font-size: 17px; }
-.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.leak-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
 .check { border-left: 4px solid var(--line); }
 .check .res { display: block; font-weight: 700; margin: 4px 0; color: var(--muted); }
 .check p { margin: 0; font-size: 13px; }
@@ -291,3 +291,4 @@ a.tool-card p { color: var(--muted); margin: 0; }
 .isolation .card span { font-size: 26px; display: block; margin-bottom: 8px; }
 .isolation .card p { color: var(--muted); margin: 4px 0 0; font-size: 14px; }
 .grid.three { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.bonus-note { background: var(--popular-bg); border: 1px solid var(--accent); border-radius: 12px; padding: 10px 14px; margin: 10px 0; font-size: 14px; }
