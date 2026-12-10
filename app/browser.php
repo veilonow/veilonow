@@ -241,6 +241,57 @@ function browser_account(array $user): array
     ];
 }
 
+/** Everything the app's account card shows: browser plan, wallet, proxy data, premium fingerprints. */
+function browser_overview(array $user): array
+{
+    $proxy = null;
+    if (!empty($user['client_email'])) {
+        try {
+            $panel = Panel::fromConfig();
+            sync_location_usage($user, $panel);
+            $s = panel_client_stats($panel)[(string) $user['client_email']] ?? null;
+            if ($s) {
+                $s = with_location_usage($s, $user);
+                $used = (int) $s['up'] + (int) $s['down'];
+                $total = (int) $s['total'];
+                $expiry = (int) $s['expiryTime'];
+                $proxy = [
+                    'used_bytes' => $used,
+                    'total_bytes' => $total,
+                    'expiry_ms' => $expiry,
+                    'active' => !empty($s['enable']) && ($expiry <= 0 || $expiry > microtime(true) * 1000) && ($total === 0 || $used < $total),
+                    'trial' => $user['plan_kind'] === 'trial',
+                ];
+            }
+        } catch (Throwable $e) {
+            error_log('Veilo shop: overview usage for user ' . $user['id'] . ' failed: ' . $e->getMessage());
+            $proxy = ['error' => 'Could not read your proxy data right now.'];
+        }
+    }
+    $owned = premium_owned((int) $user['id']);
+    $catalog = premium_catalog();
+    $devices = browser_devices_of((int) $user['id']);
+    return [
+        'browser' => browser_account($user) + ['devices_used' => count($devices)],
+        'wallet_cents' => wallet_balance((int) $user['id']),
+        'proxy' => $proxy,
+        'premium' => [
+            'owned' => count($owned),
+            'catalog' => array_values(array_map(static fn ($r) => [
+                'code' => $r['code'], 'name' => $r['name'], 'category' => $r['category'], 'browser' => $r['brand'],
+                'gpu' => preg_replace('/^ANGLE \([^,]+, (.*?) \(0x.*$/', '$1', (string) $r['gpu_renderer']),
+                'price_cents' => (int) $r['price_cents'], 'owned' => in_array($r['code'], $owned, true),
+            ], $catalog)),
+        ],
+        'urls' => [
+            'topup' => site_url('/account.php#wallet'),
+            'proxies' => site_url('/proxies.php#pricing'),
+            'browser' => site_url('/browser.php#pricing'),
+            'account' => site_url('/account.php'),
+        ],
+    ];
+}
+
 // ---------- app sessions ----------
 
 function browser_user_by_token(string $token): ?array

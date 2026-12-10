@@ -89,6 +89,9 @@ if ($action === 'fingerprints') {
         'shop_url' => site_url('/fingerprints.php'),
     ]);
 }
+if ($action === 'overview') {
+    api_out(browser_overview($user));
+}
 if ($action === 'buy_fingerprints') {
     try {
         [$bought, $cost] = premium_buy($user, array_map('strval', (array) ($in['codes'] ?? [])));
