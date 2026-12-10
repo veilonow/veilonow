@@ -113,6 +113,47 @@ function set_socks_blocked(array $user, bool $blocked, ?Panel $panel = null): vo
 }
 
 /**
+ * orders.user_id was NOT NULL REFERENCES users(id), so an account with orders could never be
+ * deleted. SQLite can't alter a column, so the table is rebuilt once with ON DELETE SET NULL.
+ */
+function migrate_orders_keep_after_delete(PDO $pdo): void
+{
+    if ($pdo->query("SELECT 1 FROM meta WHERE k = 'orders_user_nullable'")->fetchColumn()) {
+        return;
+    }
+    $pdo->exec('PRAGMA foreign_keys=OFF');
+    $pdo->beginTransaction();
+    try {
+        $pdo->exec('CREATE TABLE orders_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            plan TEXT NOT NULL,
+            amount REAL NOT NULL,
+            currency TEXT NOT NULL,
+            status TEXT NOT NULL,
+            invoice_id TEXT,
+            payment_id TEXT,
+            pay_currency TEXT,
+            created_at INTEGER NOT NULL,
+            paid_at INTEGER,
+            provisioned_at INTEGER,
+            error TEXT
+        )');
+        $cols = 'id, user_id, plan, amount, currency, status, invoice_id, payment_id, pay_currency, created_at, paid_at, provisioned_at, error';
+        $pdo->exec("INSERT INTO orders_new($cols) SELECT $cols FROM orders");
+        $pdo->exec('DROP TABLE orders');
+        $pdo->exec('ALTER TABLE orders_new RENAME TO orders');
+        $pdo->exec("INSERT INTO meta(k, v) VALUES ('orders_user_nullable', '1')");
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    } finally {
+        $pdo->exec('PRAGMA foreign_keys=ON');
+    }
+}
+
+/**
  * Creates an account for a customer, optionally with a package given free (any enabled
  * package, or "trial"). Returns [user, password]; the password is shown to the admin once.
  */
@@ -157,28 +198,36 @@ function admin_delete_account(array $user, ?Panel $panel = null): void
     if (!account_suspended($user)) {
         throw new RuntimeException('Only a suspended account can be deleted. Suspend it first.');
     }
-    if (!empty($user['client_email'])) {
-        $panel ??= Panel::fromConfig();
-        $emails = array_merge([(string) $user['client_email']], array_column(location_clients_of((int) $user['id']), 'email'));
-        foreach ($emails as $e) {
-            try {
-                $panel->deleteClient($e);
-            } catch (Throwable $err) {
-                // Already gone on the panel is fine; anything else stops the delete.
-                if (stripos($err->getMessage(), 'not found') === false) {
-                    throw new RuntimeException('The panel could not remove ' . $e . ': ' . $err->getMessage());
+    // Database first inside a transaction, panel second: a panel error rolls the account back,
+    // and a database error can no longer leave an account whose VPN users are already gone.
+    $emails = empty($user['client_email']) ? []
+        : array_merge([(string) $user['client_email']], array_column(location_clients_of((int) $user['id']), 'email'));
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        foreach (['browser_devices', 'location_clients', 'user_fps', 'wallet_tx', 'chats', 'account_events'] as $t) {
+            $pdo->prepare("DELETE FROM $t WHERE user_id = ?")->execute([$user['id']]);
+        }
+        $pdo->prepare("UPDATE orders SET status = 'removed' WHERE user_id = ? AND status IN ('pending', 'expired', 'failed')")->execute([$user['id']]);
+        $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$user['id']]);
+        if ($emails) {
+            $panel ??= Panel::fromConfig();
+            foreach ($emails as $e) {
+                try {
+                    $panel->deleteClient($e);
+                } catch (Throwable $err) {
+                    // Already gone on the panel is fine; anything else stops the delete.
+                    if (stripos($err->getMessage(), 'not found') === false) {
+                        throw new RuntimeException('The panel could not remove ' . $e . ': ' . $err->getMessage());
+                    }
                 }
             }
         }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
     }
-    $pdo = db();
-    $pdo->beginTransaction();
-    foreach (['browser_devices', 'location_clients', 'user_fps', 'wallet_tx', 'chats', 'account_events'] as $t) {
-        $pdo->prepare("DELETE FROM $t WHERE user_id = ?")->execute([$user['id']]);
-    }
-    $pdo->prepare("UPDATE orders SET status = 'removed' WHERE user_id = ? AND status IN ('pending', 'expired', 'failed')")->execute([$user['id']]);
-    $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$user['id']]);
-    $pdo->commit();
 }
 
 /** Invite-only features the app shows for this account, e.g. ["iphone"]. */

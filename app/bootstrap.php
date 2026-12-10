@@ -172,6 +172,7 @@ function db(): PDO
     migrate_packages_v3($pdo);
     migrate_trial_v2($pdo);
     migrate_packages_forever($pdo);
+    migrate_orders_keep_after_delete($pdo);
     $pdo->exec('CREATE TABLE IF NOT EXISTS hits (kind TEXT NOT NULL, ip TEXT NOT NULL, at INTEGER NOT NULL)');
     $pdo->exec('CREATE INDEX IF NOT EXISTS hits_idx ON hits(kind, ip, at)');
     return $pdo;
