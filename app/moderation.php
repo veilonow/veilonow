@@ -112,6 +112,75 @@ function set_socks_blocked(array $user, bool $blocked, ?Panel $panel = null): vo
     log_account_event((int) $user['id'], $blocked ? 'socks blocked' : 'socks allowed');
 }
 
+/**
+ * Creates an account for a customer, optionally with a package given free (any enabled
+ * package, or "trial"). Returns [user, password]; the password is shown to the admin once.
+ */
+function admin_create_account(string $email, string $password, string $planCode): array
+{
+    $email = trim($email);
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
+        throw new RuntimeException('Enter a valid email address.');
+    }
+    $password = $password !== '' ? $password : rtrim(strtr(base64_encode(random_bytes(9)), '+/', 'Kx'), '=');
+    if (strlen($password) < 8) {
+        throw new RuntimeException('Use a password of at least 8 characters, or leave it empty for a random one.');
+    }
+    try {
+        db()->prepare('INSERT INTO users(email, pass, created_at) VALUES (?,?,?)')
+            ->execute([$email, password_hash($password, PASSWORD_DEFAULT), time()]);
+    } catch (PDOException) {
+        throw new RuntimeException('An account with this email already exists.');
+    }
+    $user = reload_user((int) db()->lastInsertId());
+    log_account_event((int) $user['id'], 'created by admin', $planCode);
+    if ($planCode !== '') {
+        $plan = $planCode === 'trial' ? trial_plan() : plan($planCode);
+        if (!$plan) {
+            throw new RuntimeException('The account was created, but that package no longer exists.');
+        }
+        apply_plan($user, $plan);
+        if ($planCode === 'trial') {
+            db()->prepare('UPDATE users SET trial_used = 1 WHERE id = ?')->execute([$user['id']]);
+        }
+        $user = reload_user((int) $user['id']);
+    }
+    return [$user, $password];
+}
+
+/**
+ * Removes a suspended account for good: its panel clients, devices, purchases of premium
+ * fingerprints, wallet and chats. Paid orders stay for the revenue figures.
+ */
+function admin_delete_account(array $user, ?Panel $panel = null): void
+{
+    if (!account_suspended($user)) {
+        throw new RuntimeException('Only a suspended account can be deleted. Suspend it first.');
+    }
+    if (!empty($user['client_email'])) {
+        $panel ??= Panel::fromConfig();
+        $emails = array_merge([(string) $user['client_email']], array_column(location_clients_of((int) $user['id']), 'email'));
+        foreach ($emails as $e) {
+            try {
+                $panel->deleteClient($e);
+            } catch (Throwable $err) {
+                // Already gone on the panel is fine; anything else stops the delete.
+                if (stripos($err->getMessage(), 'not found') === false) {
+                    throw new RuntimeException('The panel could not remove ' . $e . ': ' . $err->getMessage());
+                }
+            }
+        }
+    }
+    $pdo = db();
+    $pdo->beginTransaction();
+    foreach (['browser_devices', 'location_clients', 'user_fps', 'wallet_tx', 'chats', 'account_events'] as $t) {
+        $pdo->prepare("DELETE FROM $t WHERE user_id = ?")->execute([$user['id']]);
+    }
+    $pdo->prepare("UPDATE orders SET status = 'removed' WHERE user_id = ? AND status IN ('pending', 'expired', 'failed')")->execute([$user['id']]);
+    $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$user['id']]);
+    $pdo->commit();
+}
+
 /** Invite-only features the app shows for this account, e.g. ["iphone"]. */
 function account_features(array $user): array
 {

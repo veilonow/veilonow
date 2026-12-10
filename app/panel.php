@@ -148,6 +148,11 @@ final class Panel
         $this->call('POST', '/panel/api/clients/' . rawurlencode($email) . '/detach', ['inboundIds' => array_values($inboundIds)]);
     }
 
+    public function deleteClient(string $email): void
+    {
+        $this->call('POST', '/panel/api/clients/del/' . rawurlencode($email));
+    }
+
     public function resetTraffic(string $email): void
     {
         $this->call('POST', '/panel/api/clients/resetTraffic/' . rawurlencode($email));

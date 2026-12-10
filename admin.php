@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $balance = wallet_credit($uid, $sign * cents($amount), 'admin', trim((string) ($_POST['note'] ?? '')) ?: ($sign > 0 ? 'Credit from Veilo' : 'Correction by Veilo'));
             flash('Their balance is now ' . money_cents($balance) . '.', 'ok', '✓ ' . ($sign > 0 ? 'Added ' : 'Removed ') . money($amount) . ' for ' . $target['email']);
         }
-    } elseif (in_array($_POST['action'] ?? '', ['suspend', 'resume', 'block_socks', 'allow_socks', 'revoke_browser', 'iphone_on', 'iphone_off'], true)) {
+    } elseif (in_array($_POST['action'] ?? '', ['suspend', 'resume', 'block_socks', 'allow_socks', 'revoke_browser', 'iphone_on', 'iphone_off', 'delete_account'], true)) {
         $action = (string) $_POST['action'];
         try {
             $target = reload_user((int) ($_POST['user'] ?? 0));
@@ -102,6 +102,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 set_socks_blocked($target, $action === 'block_socks');
                 flash($action === 'block_socks' ? 'Their SOCKS5 login stops within a minute and they cannot turn it back on.' : 'They can turn SOCKS5 on again from their account page.',
                     'ok', '✓ SOCKS5 ' . ($action === 'block_socks' ? 'blocked' : 'allowed') . ' for ' . $target['email']);
+            } elseif ($action === 'delete_account') {
+                if (trim((string) ($_POST['confirm'] ?? '')) !== $target['email']) {
+                    throw new RuntimeException('Type the customer\'s email to confirm the delete.');
+                }
+                admin_delete_account($target);
+                flash('Their VPN users, devices, wallet and history are gone. Paid orders stay in the revenue figures.', 'ok', '✓ Deleted ' . $target['email']);
             } elseif ($action === 'iphone_on' || $action === 'iphone_off') {
                 set_beta_iphone($target, $action === 'iphone_on');
                 flash($action === 'iphone_on' ? 'The iPhone (beta) page appears in their Veilo Browser at its next refresh (or after signing in again).' : 'The iPhone (beta) page is hidden for them again.',
@@ -110,8 +116,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 revoke_browser_licence($target);
                 flash('Their browser plan has ended and every computer is signed out. Their proxies are not affected.', 'ok', '✓ Browser licence revoked for ' . $target['email']);
             }
+        } catch (RuntimeException $e) {
+            flash($e->getMessage(), 'err');
         } catch (Throwable $e) {
             flash('The change was saved here, but the panel could not be updated: ' . $e->getMessage(), 'err');
+        }
+    } elseif (($_POST['action'] ?? '') === 'create_account') {
+        try {
+            [$new, $pw] = admin_create_account((string) ($_POST['email'] ?? ''), (string) ($_POST['password'] ?? ''), (string) ($_POST['plan'] ?? ''));
+            flash('Password: ' . $pw . ' (shown once; send it to them, they can change it later with "Forgot password").', 'ok', '✓ Created ' . $new['email']);
+        } catch (RuntimeException $e) {
+            flash($e->getMessage(), 'err');
+        } catch (Throwable $e) {
+            flash('The account was created, but its package could not be set up on the panel: ' . $e->getMessage(), 'err');
         }
     } elseif (($_POST['action'] ?? '') === 'adjust_data') {
         $uid = (int) ($_POST['user'] ?? 0);
@@ -205,7 +222,7 @@ $stats = db()->query("SELECT
     (SELECT COALESCE(SUM(amount),0) FROM orders WHERE status = 'paid') AS revenue,
     (SELECT COALESCE(SUM(amount),0) FROM orders WHERE status = 'paid' AND paid_at > " . (time() - 30 * 86400) . ") AS revenue30")->fetch();
 $showRemoved = isset($_GET['removed']);
-$orders = db()->query('SELECT o.*, u.email FROM orders o JOIN users u ON u.id = o.user_id' . ($showRemoved ? '' : " WHERE o.status != 'removed'") . ' ORDER BY o.id DESC LIMIT 50')->fetchAll();
+$orders = db()->query("SELECT o.*, COALESCE(u.email, '(deleted account)') AS email FROM orders o LEFT JOIN users u ON u.id = o.user_id" . ($showRemoved ? '' : " WHERE o.status != 'removed'") . ' ORDER BY o.id DESC LIMIT 50')->fetchAll();
 $removedCount = (int) db()->query("SELECT COUNT(*) FROM orders WHERE status = 'removed'")->fetchColumn();
 $staleUnpaid = (int) db()->query("SELECT COUNT(*) FROM orders WHERE status IN ('pending', 'expired', 'failed') AND created_at < " . (time() - UNPAID_REMOVE_AFTER))->fetchColumn();
 $users = db()->query('SELECT * FROM users ORDER BY id DESC LIMIT 50')->fetchAll();
@@ -263,6 +280,24 @@ page_head('Admin');
 </div>
 
 <h2 style="text-align:left; font-size:22px; margin-top:30px">Accounts</h2>
+<details class="card" style="margin-bottom:14px"<?= isset($_GET['new_account']) ? ' open' : '' ?>>
+  <summary style="cursor:pointer; font-weight:600">+ Create an account</summary>
+  <form method="post" class="admin-create" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-top:12px">
+    <?= csrf_field() ?><input type="hidden" name="action" value="create_account">
+    <label style="margin:0">Email<input type="email" name="email" required style="margin:4px 0 0; width:240px"></label>
+    <label style="margin:0">Password<input name="password" placeholder="Leave empty for a random one" style="margin:4px 0 0; width:220px" autocomplete="new-password"></label>
+    <label style="margin:0">Give a package (free)
+      <select name="plan" style="margin:4px 0 0; width:240px">
+        <option value="">Nothing yet</option>
+        <option value="trial">Free trial</option>
+        <?php foreach (plans() as $code => $pl): ?><option value="<?= e($code) ?>"><?= e($pl['name']) ?></option><?php endforeach; ?>
+      </select>
+    </label>
+    <button class="btn" type="submit">Create account</button>
+  </form>
+  <p class="muted" style="font-size:13px; margin:10px 0 0">They sign in with this email and password, on the website and in Veilo Browser. A package given here costs them nothing and isn't counted as revenue.</p>
+</details>
+
 <?php
 $usage = null;
 try {
@@ -346,6 +381,7 @@ $nowMs = (int) (microtime(true) * 1000);
           <?php if (account_suspended($u)): ?>
             <div class="muted" style="font-size:12px">Since <?= e(date('j M', (int) $u['suspended_at'])) ?><?= $u['suspend_note'] !== '' ? ': ' . e($u['suspend_note']) : '' ?></div>
             <form method="post"><?= $hid ?><input type="hidden" name="action" value="resume"><button class="btn small" type="submit">Resume account</button></form>
+            <form method="post" class="adjust" onsubmit="return confirm('Delete <?= e($u['email']) ?> for good? This cannot be undone.')"><?= $hid ?><input type="hidden" name="action" value="delete_account"><input name="confirm" placeholder="Type their email to delete" required><button class="btn small danger" type="submit">Delete</button></form>
           <?php else: ?>
             <form method="post" class="adjust" onsubmit="return confirm('Suspend <?= e($u['email']) ?>? Their proxies and browser stop now.')"><?= $hid ?><input type="hidden" name="action" value="suspend"><input name="note" placeholder="Reason (customer sees it)" maxlength="200"><button class="btn small danger" type="submit">Suspend</button></form>
           <?php endif; ?>
