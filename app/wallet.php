@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Wallet: a prepaid EUR balance per account, topped up with crypto and spent in one
+// Wallet: a prepaid balance (in plan_currency()) per account, topped up with crypto and spent in one
 // click on any product or on premium fingerprints. Amounts are integer cents; every
 // change is a row in wallet_tx so the balance can always be explained.
 

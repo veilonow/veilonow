@@ -93,7 +93,7 @@ page_head('Browser');
 <h2 style="text-align:left; font-size:22px; margin-top:26px">Browser plans</h2>
 <div class="card" style="overflow-x:auto">
   <table>
-    <tr><th>Name</th><th>Price €</th><th>Days</th><th>Profiles</th><th>Computers</th><th>Note</th><th>Popular</th><th>For sale</th><th></th></tr>
+    <tr><th>Name</th><th>Price $</th><th>Days</th><th>Profiles</th><th>Computers</th><th>Note</th><th>Popular</th><th>For sale</th><th></th></tr>
     <?php foreach (array_merge($plans, [['id' => 0, 'name' => '', 'price' => '', 'days' => 30, 'profiles' => 10, 'devices' => 1, 'note' => '', 'popular' => 0, 'enabled' => 1]]) as $p): ?>
       <?php $fid = 'plan' . (int) $p['id']; ?>
       <tr>
@@ -145,7 +145,7 @@ page_head('Browser');
 <h2 style="text-align:left; font-size:22px; margin-top:26px">Premium fingerprints</h2>
 <div class="card" style="overflow-x:auto">
   <table>
-    <tr><th>Device</th><th>Category</th><th>Hardware</th><th>Sold</th><th>Price €</th><th>For sale</th><th></th></tr>
+    <tr><th>Device</th><th>Category</th><th>Hardware</th><th>Sold</th><th>Price $</th><th>For sale</th><th></th></tr>
     <?php foreach ($fps as $code => $r): ?>
       <?php $fid = 'fp' . (int) $r['id']; ?>
       <tr>

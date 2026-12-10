@@ -311,7 +311,7 @@ function site_url(string $path = ''): string
     return $base . $path;
 }
 
-function money(float $amount, string $currency = 'EUR'): string
+function money(float $amount, string $currency = 'USD'): string
 {
     $sym = ['EUR' => '€', 'USD' => '$', 'GBP' => '£'][strtoupper($currency)] ?? strtoupper($currency) . ' ';
     return $sym . number_format($amount, 2);

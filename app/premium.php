@@ -31,6 +31,7 @@ function premium_tables(PDO $pdo): void
         PRIMARY KEY (user_id, fp_code)
     )');
     if ((int) $pdo->query('SELECT COUNT(*) FROM premium_fps')->fetchColumn() > 0) {
+        premium_price_v2($pdo);
         return;
     }
     $ins = $pdo->prepare('INSERT INTO premium_fps(code, name, category, brand, platform_version, cores, memory, gpu_vendor, gpu_renderer, sort) VALUES (?,?,?,?,?,?,?,?,?,?)');
@@ -39,6 +40,18 @@ function premium_tables(PDO $pdo): void
         $renderer = 'ANGLE (' . $vendor . ', ' . $model . ' Direct3D11 vs_5_0 ps_5_0, D3D11)';
         $ins->execute([$code, $name, $cat, $brand, $pv, $cores, $mem, 'Google Inc. (' . $vendor . ')', $renderer, $i * 10]);
     }
+    premium_price_v2($pdo);
+}
+
+/** Every premium fingerprint at $0.80 (owner's decision, Dec 2026); later admin edits stay. */
+function premium_price_v2(PDO $pdo): void
+{
+    $pdo->exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
+    if ($pdo->query("SELECT 1 FROM meta WHERE k = 'premium_price_v2'")->fetchColumn()) {
+        return;
+    }
+    $pdo->exec('UPDATE premium_fps SET price_cents = 80');
+    $pdo->exec("INSERT INTO meta(k, v) VALUES ('premium_price_v2', '1')");
 }
 
 /** code, name, category, browser, Windows UA-CH version, threads, RAM GB, GPU vendor, GPU model (with PCI id). */

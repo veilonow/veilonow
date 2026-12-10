@@ -255,7 +255,7 @@ page_head('My account');
     </div>
     <p class="muted">Top up once with crypto, then buy packages, browser plans, bundles and premium fingerprints in one click, with no new payment each time.</p>
     <?php if (first_topup_bonus_pct() > 0 && !has_topped_up((int) $user['id'])): ?>
-      <div class="bonus-note">🎁 <b>+<?= first_topup_bonus_pct() ?>% on your first top-up.</b> Top up €40 and get €<?= 40 + intdiv(40 * first_topup_bonus_pct(), 100) ?> to spend.</div>
+      <div class="bonus-note">🎁 <b>+<?= first_topup_bonus_pct() ?>% on your first top-up.</b> Top up <?= e(money(40)) ?> and get <?= e(money(40 + intdiv(40 * first_topup_bonus_pct(), 100))) ?> to spend.</div>
     <?php endif; ?>
     <div style="display:flex; gap:10px; flex-wrap:wrap">
       <?php foreach (WALLET_TOPUPS as $eur): ?>

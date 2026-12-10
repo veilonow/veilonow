@@ -69,7 +69,7 @@ function trial_plan(): array
 
 function plan_currency(): string
 {
-    return 'EUR';
+    return 'USD';
 }
 
 function csv_ids(string $csv): array
@@ -89,7 +89,7 @@ function seed_packages(PDO $pdo): void
     }
 }
 
-/** code, name, days, GB (0 = unlimited), price EUR, note, popular */
+/** code, name, days, GB (0 = unlimited), price in plan_currency(), note, popular */
 function package_lineup(): array
 {
     return [
@@ -123,7 +123,7 @@ function migrate_packages_v2(PDO $pdo): void
     $pdo->commit();
 }
 
-/** Never-expiring data packs at about €5 per GB (owner's decision, Dec 2026). */
+/** Never-expiring data packs at about 5 per GB (owner's decision, Dec 2026). */
 function migrate_packages_forever(PDO $pdo): void
 {
     $pdo->exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');

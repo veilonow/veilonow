@@ -295,7 +295,7 @@ $nowMs = (int) (microtime(true) * 1000);
         </td>
         <td><b><?= e(money_cents((int) $u['wallet_cents'])) ?></b>
           <form method="post" class="adjust"><?= csrf_field() ?><input type="hidden" name="action" value="adjust_wallet"><input type="hidden" name="user" value="<?= (int) $u['id'] ?>">
-            <input name="amount" inputmode="decimal" placeholder="€" required><button class="btn small" name="op" value="add" type="submit" title="Add credit">+</button><button class="btn small ghost" name="op" value="remove" type="submit" title="Remove credit">−</button></form>
+            <input name="amount" inputmode="decimal" placeholder="$" required><button class="btn small" name="op" value="add" type="submit" title="Add credit">+</button><button class="btn small ghost" name="op" value="remove" type="submit" title="Remove credit">−</button></form>
         </td>
       </tr>
     <?php endforeach; ?>

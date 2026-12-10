@@ -97,7 +97,7 @@ page_head('Packages');
     <input type="hidden" name="id" value="<?= (int) $editId ?>">
     <div class="row">
       <div><label>Name</label><input type="text" name="name" value="<?= e($pk['name']) ?>" required placeholder="USA Mobile · 10 GB"></div>
-      <div><label>Price (EUR)</label><input type="text" name="price" value="<?= e((string) $pk['price']) ?>" required placeholder="9.99"></div>
+      <div><label>Price (USD)</label><input type="text" name="price" value="<?= e((string) $pk['price']) ?>" required placeholder="9.99"></div>
     </div>
     <div class="row">
       <div><label>Days</label><input type="text" name="days" value="<?= e((string) $pk['days']) ?>" required></div>

@@ -33,7 +33,7 @@ $orders = $orders->fetchAll();
       <div class="muted">Wallet</div>
       <b style="font-size:18px"><?= e(money_cents((int) $u['wallet_cents'])) ?></b>
       <form method="post" action="/admin.php" class="adjust" style="margin-top:8px"><?= csrf_field() ?><input type="hidden" name="action" value="adjust_wallet"><input type="hidden" name="user" value="<?= $uid ?>"><input type="hidden" name="back" value="<?= e($back) ?>">
-        <input name="amount" inputmode="decimal" placeholder="€" required><button class="btn small" name="op" value="add" type="submit" title="Add credit">+</button><button class="btn small ghost" name="op" value="remove" type="submit" title="Remove credit">−</button></form>
+        <input name="amount" inputmode="decimal" placeholder="$" required><button class="btn small" name="op" value="add" type="submit" title="Add credit">+</button><button class="btn small ghost" name="op" value="remove" type="submit" title="Remove credit">−</button></form>
     </div>
   </div>
 </div>
