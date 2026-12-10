@@ -355,3 +355,4 @@ a.tool-card p { color: var(--muted); margin: 0; }
 .guide-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0 16px; }
 .guide-table th, .guide-table td { padding: 8px 10px; border-top: 1px solid var(--line); text-align: left; color: var(--muted); }
 .guide-table th { color: var(--text); }
+.linkbtn { background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; font: inherit; }
