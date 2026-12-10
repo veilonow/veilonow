@@ -1,6 +1,12 @@
 DirectoryIndex index.php index.html
 Options -Indexes
 
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^sitemap\.xml$ sitemap.php [L]
+  RewriteRule ^guides/([a-z0-9-]+)/?$ guide.php?s=$1 [L,QSA]
+</IfModule>
+
 # /install, /backup and /restore serve the server scripts as plain text
 <Files "index.html">
   <If "%{REQUEST_URI} =~ m#^/(install|backup|restore|t)/?$#">

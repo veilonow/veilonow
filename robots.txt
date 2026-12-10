@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /admin
+Disallow: /account.php
+Disallow: /buy.php
+Disallow: /setup.php
+Disallow: /login.php
+Disallow: /signup.php
+Disallow: /forgot.php
+Disallow: /reset.php
+Sitemap: https://veilonow.io/sitemap.xml

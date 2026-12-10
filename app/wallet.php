@@ -93,7 +93,7 @@ function wallet_topup_credit(int $userId, int $amountCents, string $note, int $o
 
 /**
  * Takes money if the balance covers it, atomically, so two clicks can never spend
- * the same euros twice. Returns false (and changes nothing) when it does not.
+ * the same money twice. Returns false (and changes nothing) when it does not.
  */
 function wallet_spend(int $userId, int $amountCents, string $note, ?int $orderId = null): bool
 {

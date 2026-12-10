@@ -191,7 +191,7 @@ page_head('My account');
           <span class="route-badge"><?= badge_html((string) $r['badge']) ?></span>
           <b><?= e($r['name']) ?></b>
         </div>
-        <?php if ($down): ?><span class="pill expired">Out of order</span><?php elseif (route_ip_label($r) !== ''): ?><span class="pill"><?= e(route_ip_label($r)) ?></span><?php endif; ?>
+        <?php if ($down): ?><span class="pill expired">Out of order</span><?php else: ?><?= route_pills($r) ?><?php endif; ?>
         <p><?= e($down ? route_out_of_order_text($r) : $r['description']) ?></p>
         <?php if ($down): ?>
           <span class="muted" style="font-size:13px"><?= $on ? '● Selected, not working right now' : 'Unavailable for now' ?></span>

@@ -37,7 +37,7 @@ function toggleTheme() {
   try { localStorage.setItem('theme', t); } catch (e) {}
 }
 </script>
-<link rel="stylesheet" href="/assets/app.css?v=18z">
+<link rel="stylesheet" href="/assets/app.css?v=19a">
 <script src="/assets/a.js?v=7" defer></script>
 <?php if (chat_enabled() && !preg_match('#^/(admin|setup)#', (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))): ?>
 <?php [$greet, $chips] = chat_greeting((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), (bool) $user); ?>
@@ -88,6 +88,8 @@ function page_foot(): void
     <span class="links">
       <?php if (telegram_url() !== ''): ?><a href="<?= e(telegram_url()) ?>" target="_blank" rel="noopener">Telegram</a><?php endif; ?>
       <?php if ($support): ?><a href="<?= e(str_contains($support, '@') && !str_starts_with($support, 'http') ? 'mailto:' . $support : $support) ?>">Support</a><?php endif; ?>
+      <a href="/about.php">About</a>
+      <a href="/guides.php">Guides</a>
       <a href="/my-ip.php">What is my IP</a>
       <a href="/fingerprint-test.php">Fingerprint test</a>
       <a href="/terms.php">Terms</a>

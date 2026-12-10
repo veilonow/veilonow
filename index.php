@@ -162,7 +162,7 @@ browser.contexts[0].new_page().goto(\"https://veilonow.io/my-ip.php\")",
   <div class="faq-group">Payments</div>
   <details><summary>Which payment methods do you accept?</summary><p>Cryptocurrencies through our payment partner, including BTC, USDT, ETH, LTC and many others. Everything activates automatically once the payment is confirmed, usually within minutes.</p></details>
   <details><summary>What happens when a plan ends?</summary><p>That product pauses until you buy again. Proxy data you haven't used is added to the new package, and browser days are added on top of any time left.</p></details>
-  <details><summary>Do you offer refunds?</summary><p>Try the free trials first. Crypto payments can't be reversed, so purchases are generally final; contact support if something isn't working and we'll help.</p></details>
+  <details><summary>Do you offer refunds?</summary><p>Try the free trials first. Crypto payments can't be reversed, so purchases are generally final. But if your paid plan doesn't work as described and we can't fix it, we make it right with extra days or wallet credit you can spend on anything we sell. See our <a href="/terms.php#refunds">goodwill promise</a>.</p></details>
   <?php if (telegram_url() !== ''): ?>
   <div class="trial-box tg-box">
     <div><b>Join us on Telegram.</b> News, new locations and offers, first.</div>

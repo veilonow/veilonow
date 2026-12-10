@@ -21,11 +21,12 @@ page_head('Terms of Service');
   <h2>Acceptable use</h2>
   <p>You may not use the service for anything illegal where you or we are, including: sending spam, attacking or scanning other systems, distributing malware, infringing copyright, accessing material depicting the abuse of children, fraud, or harassment. We may suspend or end accounts that break these rules, without a refund.</p>
 
-  <h2>Payments and refunds</h2>
+  <h2 id="refunds">Payments and refunds</h2>
   <ul>
-    <li>Prices are shown in euros. Payments are made in cryptocurrency through our payment provider, NOWPayments, whose own terms also apply.</li>
+    <li>Prices are shown in US dollars. Payments are made in cryptocurrency through our payment provider, NOWPayments, whose own terms also apply.</li>
     <li>Your plan activates automatically once the payment is confirmed.</li>
-    <li>Because crypto payments can't be reversed, purchases are generally final. If the service doesn't work for you, contact us and we'll try to fix it; where we can't, we may offer a refund at our discretion. This doesn't affect any rights you have under the law.</li>
+    <li>Because crypto payments can't be reversed, purchases are generally final. If the service doesn't work for you, contact us and we'll try to fix it.</li>
+    <li><b>Our goodwill promise:</b> if your paid plan doesn't work as described and we can't fix it, we make it right with extra days or credit in your Veilo wallet, which you can spend on anything we sell. Where neither helps, we may refund at our discretion. This doesn't affect any rights you have under the law.</li>
     <li>Plans don't renew automatically. When a plan ends, the connection pauses until you buy another plan.</li>
   </ul>
 

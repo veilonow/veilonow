@@ -27,6 +27,34 @@ function route_rows(bool $enabledOnly = true): array
 
 const ROUTE_IP_TYPES = ['rotating' => 'Rotating IP', 'sticky' => 'Sticky IP', 'static' => 'Static IP', 'none' => ''];
 
+/** Where a location's IPs come from: label customers see, and a one-line explanation. */
+const ROUTE_IP_SOURCES = [
+    '' => ['', ''],
+    'mobile' => ['Mobile carrier', 'IPs from a mobile phone network, the type sites trust most.'],
+    'residential' => ['Residential', 'IPs from home internet connections, like an ordinary visitor.'],
+    'isp' => ['ISP', 'Static IPs registered to an internet provider: fast like a data centre, trusted like a home connection.'],
+    'datacenter' => ['Data centre', 'Fast server IPs, best for speed and price; more sites recognise them as servers.'],
+];
+
+function route_ip_source(array $r): string
+{
+    return ROUTE_IP_SOURCES[(string) ($r['ip_source'] ?? '')][0] ?? '';
+}
+
+/** Both labels as pills, e.g. "Mobile carrier" + "Rotating IP". */
+function route_pills(array $r): string
+{
+    $out = '';
+    [$source, $why] = ROUTE_IP_SOURCES[(string) ($r['ip_source'] ?? '')] ?? ['', ''];
+    if ($source !== '') {
+        $out .= '<span class="pill" title="' . e($why) . '">' . e($source) . ' IP</span> ';
+    }
+    if (route_ip_label($r) !== '') {
+        $out .= '<span class="pill">' . e(route_ip_label($r)) . '</span>';
+    }
+    return trim($out);
+}
+
 /** The IP label customers see, as chosen by the admin for the route. */
 function route_ip_label(array $r): string
 {

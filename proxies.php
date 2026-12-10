@@ -114,7 +114,7 @@ res, _ := c.Get(\"https://ipinfo.io/json\")",
     <?php foreach ($locs as $r): ?>
       <div class="route">
         <div class="route-head"><span class="route-badge"><?= badge_html((string) $r['badge']) ?></span><b><?= e($r['name']) ?></b></div>
-        <?php if (route_suspended($r)): ?><span class="pill expired">Out of order</span><?php elseif (route_ip_label($r) !== ''): ?><span class="pill"><?= e(route_ip_label($r)) ?></span><?php endif; ?>
+        <?php if (route_suspended($r)): ?><span class="pill expired">Out of order</span><?php else: ?><?= route_pills($r) ?><?php endif; ?>
         <p><?= e(route_suspended($r) ? route_out_of_order_text($r) : $r['description']) ?></p>
       </div>
     <?php endforeach; ?>
@@ -171,6 +171,8 @@ res, _ := c.Get(\"https://ipinfo.io/json\")",
 <section id="faq">
   <h2 style="margin-bottom:22px">Questions</h2>
   <details><summary>Should I use the Veilo link or SOCKS5?</summary><p>Use the Veilo link (VLESS Reality) whenever your app supports it: it encrypts everything with TLS 1.3, only accepts your personal key, and looks like an ordinary visit to a popular HTTPS website, so it's private and hard to block. SOCKS5 is there for tools that only accept host:port:user:pass, such as other antidetect browsers and scrapers. It doesn't encrypt your traffic and is easy to block, so don't use it for private browsing on public Wi-Fi.</p></details>
+  <?php $srcs = array_values(array_unique(array_filter(array_map('route_ip_source', route_rows())))); ?>
+  <details><summary>Where do your IPs come from?</summary><p><?= $srcs ? 'Each location shows its IP type: ' . e(implode(', ', $srcs)) . '. ' : '' ?><b>Mobile carrier</b> IPs come from phone networks and are the most trusted. <b>Residential</b> IPs come from home internet connections. <b>ISP</b> IPs are static and registered to an internet provider. <b>Data centre</b> IPs are fast server addresses. We source them from established providers and run the connection to them on our own servers, so your app only ever talks to Veilo.</p></details>
   <details><summary>What do rotating, sticky and mobile mean?</summary><p><b>Rotating</b> gives you a new IP on every request, good for collecting public data. <b>Sticky</b> keeps the same IP for about 10 minutes, good for logging in and filling forms. <b>Mobile</b> uses US phone-network IPs that change every few minutes, which many sites trust more. Each location on this page shows its type.</p></details>
   <details><summary>Can I use Veilo Proxies with GoLogin, AdsPower or Multilogin?</summary><p>Yes. Turn on SOCKS5 in your account and paste the host, port, username and password into the profile's proxy settings. In Veilo Browser you don't need to: click <b>Veilo proxies</b> in the app and it sets everything up.</p></details>
   <details><summary>What isn't allowed?</summary><p>Anything illegal, spam, fraud, attacks on other systems, or getting around a site's paywall or payment. We suspend accounts that do this, without refund.</p></details>

@@ -21,6 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'port' => (int) ($_POST['port'] ?? 0),
             'username' => trim((string) ($_POST['username'] ?? '')),
             'ip_type' => array_key_exists((string) ($_POST['ip_type'] ?? ''), ROUTE_IP_TYPES) ? (string) $_POST['ip_type'] : 'rotating',
+            'ip_source' => array_key_exists((string) ($_POST['ip_source'] ?? ''), ROUTE_IP_SOURCES) ? (string) $_POST['ip_source'] : '',
             'enabled' => empty($_POST['enabled']) ? 0 : 1,
             'is_default' => empty($_POST['is_default']) ? 0 : 1,
             'sort' => (int) ($_POST['sort'] ?? 0),
@@ -154,6 +155,11 @@ page_head('Routes');
     <select name="ip_type">
       <?php foreach (ROUTE_IP_TYPES as $k => $label): ?><option value="<?= e($k) ?>"<?= ($r['ip_type'] ?? 'rotating') === $k ? ' selected' : '' ?>><?= e($label ?: 'No label') ?></option><?php endforeach; ?>
     </select>
+    <label>Where the IPs come from (shown to customers)</label>
+    <select name="ip_source">
+      <?php foreach (ROUTE_IP_SOURCES as $k => [$label, $why]): ?><option value="<?= e($k) ?>"<?= ($r['ip_source'] ?? '') === $k ? ' selected' : '' ?>><?= e($label ?: 'Not shown') ?></option><?php endforeach; ?>
+    </select>
+    <div class="hint">Customers in this market ask this first. Pick what your provider sells for this location.</div>
     <div class="hint">Rotating IP: use the provider's normal username. Sticky IP per customer: put <b>{session}</b> where the provider expects a session ID, and each customer gets their own session (e.g. <code>user-country-us-session-{session}</code>).</div>
     <div class="row">
       <div><label>Order (lower shows first)</label><input type="text" name="sort" value="<?= e((string) $r['sort']) ?>"></div>
