@@ -236,6 +236,7 @@ function browser_account(array $user): array
         'until' => (int) $user['browser_until'],
         'trial_used' => (bool) $user['browser_trial_used'],
         'wallet_cents' => (int) ($user['wallet_cents'] ?? 0),
+        'features' => account_features($user),
         'premium_url' => site_url('/fingerprints.php'),
         'buy_url' => site_url('/browser.php#pricing'),
     ];

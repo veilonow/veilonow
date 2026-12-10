@@ -14,6 +14,9 @@ function moderation_tables(PDO $pdo): void
     if (!in_array('socks_blocked', $cols, true)) {
         $pdo->exec('ALTER TABLE users ADD COLUMN socks_blocked INTEGER NOT NULL DEFAULT 0');
     }
+    if (!in_array('beta_iphone', $cols, true)) {
+        $pdo->exec('ALTER TABLE users ADD COLUMN beta_iphone INTEGER NOT NULL DEFAULT 0');
+    }
     $pdo->exec('CREATE TABLE IF NOT EXISTS account_events (id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL, at INTEGER NOT NULL, action TEXT NOT NULL, note TEXT NOT NULL DEFAULT \'\')');
     $pdo->exec('CREATE INDEX IF NOT EXISTS account_events_user ON account_events(user_id, at)');
@@ -107,6 +110,18 @@ function set_socks_blocked(array $user, bool $blocked, ?Panel $panel = null): vo
     }
     db()->prepare('UPDATE users SET socks_blocked = ? WHERE id = ?')->execute([$blocked ? 1 : 0, $user['id']]);
     log_account_event((int) $user['id'], $blocked ? 'socks blocked' : 'socks allowed');
+}
+
+/** Invite-only features the app shows for this account, e.g. ["iphone"]. */
+function account_features(array $user): array
+{
+    return !empty($user['beta_iphone']) ? ['iphone'] : [];
+}
+
+function set_beta_iphone(array $user, bool $on): void
+{
+    db()->prepare('UPDATE users SET beta_iphone = ? WHERE id = ?')->execute([$on ? 1 : 0, $user['id']]);
+    log_account_event((int) $user['id'], $on ? 'iphone beta on' : 'iphone beta off');
 }
 
 /** Ends the browser plan now and signs out every computer. The used trial stays used. */

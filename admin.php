@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $balance = wallet_credit($uid, $sign * cents($amount), 'admin', trim((string) ($_POST['note'] ?? '')) ?: ($sign > 0 ? 'Credit from Veilo' : 'Correction by Veilo'));
             flash('Their balance is now ' . money_cents($balance) . '.', 'ok', '✓ ' . ($sign > 0 ? 'Added ' : 'Removed ') . money($amount) . ' for ' . $target['email']);
         }
-    } elseif (in_array($_POST['action'] ?? '', ['suspend', 'resume', 'block_socks', 'allow_socks', 'revoke_browser'], true)) {
+    } elseif (in_array($_POST['action'] ?? '', ['suspend', 'resume', 'block_socks', 'allow_socks', 'revoke_browser', 'iphone_on', 'iphone_off'], true)) {
         $action = (string) $_POST['action'];
         try {
             $target = reload_user((int) ($_POST['user'] ?? 0));
@@ -102,6 +102,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 set_socks_blocked($target, $action === 'block_socks');
                 flash($action === 'block_socks' ? 'Their SOCKS5 login stops within a minute and they cannot turn it back on.' : 'They can turn SOCKS5 on again from their account page.',
                     'ok', '✓ SOCKS5 ' . ($action === 'block_socks' ? 'blocked' : 'allowed') . ' for ' . $target['email']);
+            } elseif ($action === 'iphone_on' || $action === 'iphone_off') {
+                set_beta_iphone($target, $action === 'iphone_on');
+                flash($action === 'iphone_on' ? 'The iPhone (beta) page appears in their Veilo Browser at its next refresh (or after signing in again).' : 'The iPhone (beta) page is hidden for them again.',
+                    'ok', '✓ iPhone beta ' . ($action === 'iphone_on' ? 'on' : 'off') . ' for ' . $target['email']);
             } else {
                 revoke_browser_licence($target);
                 flash('Their browser plan has ended and every computer is signed out. Their proxies are not affected.', 'ok', '✓ Browser licence revoked for ' . $target['email']);
@@ -347,6 +351,7 @@ $nowMs = (int) (microtime(true) * 1000);
           <?php endif; ?>
           <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap">
             <form method="post"><?= $hid ?><?php if (!empty($u['socks_blocked'])): ?><input type="hidden" name="action" value="allow_socks"><button class="btn small ghost" type="submit">Allow SOCKS5</button><?php else: ?><input type="hidden" name="action" value="block_socks"><button class="btn small ghost" type="submit" title="Turns their SOCKS5 login off and stops them turning it back on">Block SOCKS5</button><?php endif; ?></form>
+            <form method="post"><?= $hid ?><?php if (!empty($u['beta_iphone'])): ?><input type="hidden" name="action" value="iphone_off"><button class="btn small" type="submit" title="Hide the experimental iPhone page in their app">iPhone beta ✓</button><?php else: ?><input type="hidden" name="action" value="iphone_on"><button class="btn small ghost" type="submit" title="Show the experimental iPhone page in their Veilo Browser">iPhone beta</button><?php endif; ?></form>
             <?php if ((int) $u['browser_until'] > time()): ?><form method="post" onsubmit="return confirm('End <?= e($u['email']) ?>\'s browser plan now and sign out all their computers?')"><?= $hid ?><input type="hidden" name="action" value="revoke_browser"><button class="btn small ghost" type="submit">Revoke browser</button></form><?php endif; ?>
           </div>
           <?php foreach ($events[$u['id']] ?? [] as $ev): ?><div class="muted" style="font-size:11px; margin-top:3px"><?= e(date('j M H:i', (int) $ev['at']) . ' · ' . $ev['action'] . ($ev['note'] !== '' ? ': ' . $ev['note'] : '')) ?></div><?php endforeach; ?>
