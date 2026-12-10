@@ -94,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $target = reload_user((int) ($_POST['user'] ?? 0));
             if ($action === 'suspend') {
                 suspend_account($target, (string) ($_POST['note'] ?? ''));
-                flash('Their proxies stop within a minute and Veilo Browser is signed out. Their data is kept; their plan's days keep counting.', 'ok', '✓ Suspended ' . $target['email']);
+                flash('Their proxies stop within a minute and Veilo Browser is signed out. Their data is kept; their plan days keep counting.', 'ok', '✓ Suspended ' . $target['email']);
             } elseif ($action === 'resume') {
                 resume_account($target);
                 flash('Their proxies work again within a minute; they sign in to Veilo Browser again.', 'ok', '✓ Resumed ' . $target['email']);
