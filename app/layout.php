@@ -37,14 +37,14 @@ function toggleTheme() {
   try { localStorage.setItem('theme', t); } catch (e) {}
 }
 </script>
-<link rel="stylesheet" href="/assets/app.css?v=19c">
+<link rel="stylesheet" href="/assets/app.css?v=19d">
 <script src="/assets/a.js?v=7" defer></script>
 <?php if (chat_enabled() && !preg_match('#^/(admin|setup)#', (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))): ?>
 <?php [$greet, $chips] = chat_greeting((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), (bool) $user); ?>
 <script src="/assets/chat.js?v=3" defer data-greet-delay="<?= (int) cfg('ai_greet_delay', 12) ?>" data-greet-mode="<?= e((string) cfg('ai_greet_mode', 'bubble')) ?>" data-greet="<?= e($greet) ?>" data-greet-chips="<?= e(implode('|', $chips)) ?>" data-name="<?= e(chat_bot_name()) ?>" data-welcome="<?= e(trim((string) cfg('ai_welcome', '')) ?: 'Hi! 👋 Ask me anything about Veilo Browser or Veilo Proxies: plans, fingerprints, locations, setup or payment. You can also try them free.') ?>"></script>
 <?php endif; ?>
 </head>
-<body>
+<body<?= str_starts_with(basename((string) ($_SERVER["SCRIPT_NAME"] ?? "")), "admin") ? " class=\"admin\"" : "" ?>>
 <div class="wrap">
   <header class="top">
     <a class="brand" href="/"><img src="/assets/logo.svg" alt=""><?= e($site) ?></a>

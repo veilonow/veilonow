@@ -358,3 +358,5 @@ a.tool-card p { color: var(--muted); margin: 0; }
 .btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 .controls form { margin: 0; }
 .controls .adjust input { width: 150px; }
+/* Admin pages hold wide tables (Accounts has 10 columns): use the screen. */
+body.admin .wrap { max-width: min(1760px, 100%); }
