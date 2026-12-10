@@ -15,6 +15,10 @@ $user = current_user();
 if (!$user) {
     redirect('/signup.php?plan=' . urlencode($planId));
 }
+if (account_suspended($user)) {
+    flash(suspended_message($user), 'err');
+    redirect('/account.php');
+}
 if (!rate_ok('buy', 20, 3600)) {
     flash('Too many checkout attempts. Please wait a little.', 'err');
     redirect('/account.php');

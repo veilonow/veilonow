@@ -38,7 +38,7 @@ function apply_plan(array $user, array $plan, ?Panel $panel = null): array
             'totalGB' => (int) $plan['bytes'],
             'expiryTime' => !empty($plan['forever']) ? 0 : $nowMs + $plan['days'] * $dayMs,
             'limitIp' => (int) cfg('limit_ip', 0),
-            'enable' => true,
+            'enable' => !account_suspended($user),
             'comment' => $user['email'],
         ];
         if (cfg('flow', '') !== '') {
@@ -59,6 +59,9 @@ function apply_plan(array $user, array $plan, ?Panel $panel = null): array
     sync_location_usage($user, $panel);
     $current = $panel->clientBySubId((string) $user['sub_id']);
     $fields = renewal_fields($user, $plan, $current ?? [], $nowMs);
+    if (account_suspended($user)) {
+        $fields['enable'] = false;
+    }
     $panel->updateClient((string) $user['client_email'], $fields);
     $panel->resetTraffic((string) $user['client_email']);
     db()->prepare('UPDATE users SET plan_kind = ?, loc_used = 0 WHERE id = ?')->execute([$plan['type'], $user['id']]);
@@ -94,7 +97,8 @@ function renewal_fields(array $user, array $plan, array $current, int $nowMs): a
     $used = (int) ($current['usedTraffic'] ?? 0);
     $timeLeft = $expiry === 0 || $expiry > $nowMs;
     $dataLeft = $total === 0 || $used < $total;
-    $active = $c && !empty($c['enable']) && $timeLeft && $dataLeft;
+    // A suspended client is switched off but still has what it paid for.
+    $active = $c && (!empty($c['enable']) || account_suspended($user)) && $timeLeft && $dataLeft;
     $newEnd = $nowMs + $plan['days'] * $dayMs;
 
     if ($plan['type'] === 'time') {
@@ -119,6 +123,9 @@ function renewal_fields(array $user, array $plan, array $current, int $nowMs): a
  */
 function start_proxy_trial(array $user): ?string
 {
+    if (account_suspended($user)) {
+        return suspended_message($user);
+    }
     if (!trial_plan()['enabled'] || $user['trial_used'] || !empty($user['client_email'])) {
         return 'The free trial is only for new accounts. Pick a plan to continue.';
     }

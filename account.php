@@ -47,6 +47,9 @@ $canTrial = trial_plan()['enabled'] && !$user['trial_used'] && empty($user['clie
 
 page_head('My account');
 ?>
+<?php if (account_suspended($user)): ?>
+  <div class="flash err"><?= e(suspended_message($user)) ?> Your proxies and Veilo Browser are paused while it is suspended.</div>
+<?php endif; ?>
 <?php if ($paidId): ?>
   <div class="flash info">Thanks! We're waiting for your payment to be confirmed on the blockchain. This usually takes a few minutes; this page updates when you reload it.</div>
 <?php endif; ?>
@@ -161,7 +164,8 @@ page_head('My account');
       <?php else: ?>
         <ul class="ticks"><li>One host:port:user:pass line to paste</li><li>Works in GoLogin, AdsPower, Multilogin and bots</li><li>Use the encrypted Veilo link for private browsing</li></ul>
         <div class="connect-foot">
-          <form method="post" action="/socks.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="on"><button class="btn block" type="submit">Turn on SOCKS5</button></form>
+          <?php if (!empty($user['socks_blocked'])): ?><p class="muted" style="margin:0">SOCKS5 is turned off for your account. Contact us if you think this is a mistake.</p>
+          <?php else: ?><form method="post" action="/socks.php" style="margin:0"><?= csrf_field() ?><input type="hidden" name="action" value="on"><button class="btn block" type="submit">Turn on SOCKS5</button></form><?php endif; ?>
         </div>
       <?php endif; ?>
     </div>

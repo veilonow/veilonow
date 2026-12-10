@@ -88,6 +88,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $balance = wallet_credit($uid, $sign * cents($amount), 'admin', trim((string) ($_POST['note'] ?? '')) ?: ($sign > 0 ? 'Credit from Veilo' : 'Correction by Veilo'));
             flash('Their balance is now ' . money_cents($balance) . '.', 'ok', '✓ ' . ($sign > 0 ? 'Added ' : 'Removed ') . money($amount) . ' for ' . $target['email']);
         }
+    } elseif (in_array($_POST['action'] ?? '', ['suspend', 'resume', 'block_socks', 'allow_socks', 'revoke_browser'], true)) {
+        $action = (string) $_POST['action'];
+        try {
+            $target = reload_user((int) ($_POST['user'] ?? 0));
+            if ($action === 'suspend') {
+                suspend_account($target, (string) ($_POST['note'] ?? ''));
+                flash('Their proxies stop within a minute and Veilo Browser is signed out. Their data is kept; their plan's days keep counting.', 'ok', '✓ Suspended ' . $target['email']);
+            } elseif ($action === 'resume') {
+                resume_account($target);
+                flash('Their proxies work again within a minute; they sign in to Veilo Browser again.', 'ok', '✓ Resumed ' . $target['email']);
+            } elseif ($action === 'block_socks' || $action === 'allow_socks') {
+                set_socks_blocked($target, $action === 'block_socks');
+                flash($action === 'block_socks' ? 'Their SOCKS5 login stops within a minute and they cannot turn it back on.' : 'They can turn SOCKS5 on again from their account page.',
+                    'ok', '✓ SOCKS5 ' . ($action === 'block_socks' ? 'blocked' : 'allowed') . ' for ' . $target['email']);
+            } else {
+                revoke_browser_licence($target);
+                flash('Their browser plan has ended and every computer is signed out. Their proxies are not affected.', 'ok', '✓ Browser licence revoked for ' . $target['email']);
+            }
+        } catch (Throwable $e) {
+            flash('The change was saved here, but the panel could not be updated: ' . $e->getMessage(), 'err');
+        }
     } elseif (($_POST['action'] ?? '') === 'adjust_data') {
         $uid = (int) ($_POST['user'] ?? 0);
         $gb = (float) str_replace(',', '.', (string) ($_POST['gb'] ?? ''));
@@ -124,7 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $fields = ['totalGB' => $newTotal];
             $expiry = (int) $st['expiryTime'];
-            if (!$remove && ($newTotal === 0 || $newTotal > $used) && ($expiry <= 0 || $expiry > microtime(true) * 1000)) {
+            if (!$remove && !account_suspended($target) && ($newTotal === 0 || $newTotal > $used) && ($expiry <= 0 || $expiry > microtime(true) * 1000)) {
                 $fields['enable'] = true; // the panel switches a customer off when the data runs out
             }
             $panel->updateClient((string) $target['client_email'], $fields);
@@ -248,19 +269,22 @@ try {
 $lastPlan = db()->query("SELECT user_id, plan FROM orders WHERE provisioned_at IS NOT NULL ORDER BY provisioned_at")->fetchAll(PDO::FETCH_KEY_PAIR);
 $activeRoutes = route_rows();
 $deviceCounts = db()->query('SELECT user_id, COUNT(*) FROM browser_devices GROUP BY user_id')->fetchAll(PDO::FETCH_KEY_PAIR);
+$events = account_events_by_user(array_column($users, 'id'));
 $nowMs = (int) (microtime(true) * 1000);
 ?>
 <?php if ($usage === null): ?><div class="flash err">Could not read usage from the panel: <?= e($usageError) ?></div><?php endif; ?>
 <div class="card" style="overflow-x:auto">
   <table>
-    <tr><th>#</th><th>Customer</th><th>Package</th><th style="min-width:170px">Used</th><th>Valid until</th><th>Status</th><th>Route</th><th style="min-width:170px">Browser</th><th style="min-width:150px">Wallet</th></tr>
+    <tr><th>#</th><th>Customer</th><th>Package</th><th style="min-width:170px">Used</th><th>Valid until</th><th>Status</th><th>Route</th><th style="min-width:170px">Browser</th><th style="min-width:150px">Wallet</th><th style="min-width:230px">Controls</th></tr>
     <?php foreach ($users as $u):
         $s = $u['client_email'] ? ($usage[$u['client_email']] ?? null) : null;
         $s = $s ? with_location_usage($s, $u) : null;
         $used = $s ? (int) $s['up'] + (int) $s['down'] : 0;
         $total = $s ? (int) $s['total'] : 0;
         $expiry = $s ? (int) $s['expiryTime'] : 0;
-        if (!$u['client_email']) {
+        if (account_suspended($u)) {
+            [$status, $cls] = ['Suspended', 'failed'];
+        } elseif (!$u['client_email']) {
             [$status, $cls] = ['No plan yet', ''];
         } elseif (!$s) {
             [$status, $cls] = [$usage === null ? '—' : 'Not on panel', 'failed'];
@@ -291,7 +315,7 @@ $nowMs = (int) (microtime(true) * 1000);
             <form method="post" class="adjust"><?= csrf_field() ?><input type="hidden" name="action" value="adjust_data"><input type="hidden" name="user" value="<?= (int) $u['id'] ?>">
               <input name="gb" inputmode="decimal" placeholder="GB" required><button class="btn small" name="op" value="add" type="submit" title="Add data">+</button><button class="btn small ghost" name="op" value="remove" type="submit" title="Remove data">−</button>
             </form>
-            <form method="post" style="margin:4px 0 0"><?= csrf_field() ?><input type="hidden" name="action" value="adjust_data"><input type="hidden" name="user" value="<?= (int) $u['id'] ?>"><button class="linkbtn muted" name="op" value="unlimited" type="submit" style="font-size:12px">Make unlimited</button></form>
+            <form method="post" style="margin:4px 0 0"><?= csrf_field() ?><input type="hidden" name="action" value="adjust_data"><input type="hidden" name="user" value="<?= (int) $u['id'] ?>"><button class="link-btn" name="op" value="unlimited" type="submit" style="font-size:12px">Make unlimited</button></form>
           <?php endif; ?>
         <?php else: ?>—<?php endif; ?></td>
         <td><?= $expiry > 0 ? e(date('j M Y', intdiv($expiry, 1000))) . '<div class="muted" style="font-size:12px">' . e($expiry > $nowMs ? ceil(($expiry - $nowMs) / 86400000) . ' days left' : 'ended') . '</div>' : '—' ?></td>
@@ -313,6 +337,19 @@ $nowMs = (int) (microtime(true) * 1000);
         <td><b><?= e(money_cents((int) $u['wallet_cents'])) ?></b>
           <form method="post" class="adjust"><?= csrf_field() ?><input type="hidden" name="action" value="adjust_wallet"><input type="hidden" name="user" value="<?= (int) $u['id'] ?>">
             <input name="amount" inputmode="decimal" placeholder="$" required><button class="btn small" name="op" value="add" type="submit" title="Add credit">+</button><button class="btn small ghost" name="op" value="remove" type="submit" title="Remove credit">−</button></form>
+        </td>
+        <td class="controls"><?php $hid = csrf_field() . '<input type="hidden" name="user" value="' . (int) $u['id'] . '">'; ?>
+          <?php if (account_suspended($u)): ?>
+            <div class="muted" style="font-size:12px">Since <?= e(date('j M', (int) $u['suspended_at'])) ?><?= $u['suspend_note'] !== '' ? ': ' . e($u['suspend_note']) : '' ?></div>
+            <form method="post"><?= $hid ?><input type="hidden" name="action" value="resume"><button class="btn small" type="submit">Resume account</button></form>
+          <?php else: ?>
+            <form method="post" class="adjust" onsubmit="return confirm('Suspend <?= e($u['email']) ?>? Their proxies and browser stop now.')"><?= $hid ?><input type="hidden" name="action" value="suspend"><input name="note" placeholder="Reason (customer sees it)" maxlength="200"><button class="btn small danger" type="submit">Suspend</button></form>
+          <?php endif; ?>
+          <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap">
+            <form method="post"><?= $hid ?><?php if (!empty($u['socks_blocked'])): ?><input type="hidden" name="action" value="allow_socks"><button class="btn small ghost" type="submit">Allow SOCKS5</button><?php else: ?><input type="hidden" name="action" value="block_socks"><button class="btn small ghost" type="submit" title="Turns their SOCKS5 login off and stops them turning it back on">Block SOCKS5</button><?php endif; ?></form>
+            <?php if ((int) $u['browser_until'] > time()): ?><form method="post" onsubmit="return confirm('End <?= e($u['email']) ?>\'s browser plan now and sign out all their computers?')"><?= $hid ?><input type="hidden" name="action" value="revoke_browser"><button class="btn small ghost" type="submit">Revoke browser</button></form><?php endif; ?>
+          </div>
+          <?php foreach ($events[$u['id']] ?? [] as $ev): ?><div class="muted" style="font-size:11px; margin-top:3px"><?= e(date('j M H:i', (int) $ev['at']) . ' · ' . $ev['action'] . ($ev['note'] !== '' ? ': ' . $ev['note'] : '')) ?></div><?php endforeach; ?>
         </td>
       </tr>
     <?php endforeach; ?>

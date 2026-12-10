@@ -52,6 +52,9 @@ if ($action === 'login') {
     if (!$user || !password_verify((string) ($in['password'] ?? ''), $user['pass'])) {
         api_out(['error' => 'Wrong email or password.'], 401);
     }
+    if (account_suspended($user)) {
+        api_out(['error' => suspended_message($user)], 403);
+    }
     $user = browser_maybe_start_trial($user);
     $token = browser_open_session($user, $deviceId, (string) ($in['device_name'] ?? ''));
     api_session_reply($user, $deviceId, ['token' => $token]);
@@ -62,6 +65,10 @@ $token = str_starts_with($auth, 'Bearer ') ? substr($auth, 7) : (string) ($in['t
 $user = browser_user_by_token($token);
 if (!$user) {
     api_out(['error' => 'Signed out. Please sign in again.', 'signed_out' => true], 401);
+}
+if (account_suspended($user)) {
+    db()->prepare('DELETE FROM browser_devices WHERE user_id = ?')->execute([$user['id']]);
+    api_out(['error' => suspended_message($user), 'signed_out' => true], 403);
 }
 
 if ($action === 'status') {

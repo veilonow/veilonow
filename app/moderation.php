@@ -1,0 +1,118 @@
+<?php
+declare(strict_types=1);
+
+// Admin controls over one customer: suspend/resume the whole account, block SOCKS5,
+// revoke the browser licence. Every action is written to account_events.
+
+function moderation_tables(PDO $pdo): void
+{
+    $cols = array_column($pdo->query('PRAGMA table_info(users)')->fetchAll(), 'name');
+    if (!in_array('suspended_at', $cols, true)) {
+        $pdo->exec('ALTER TABLE users ADD COLUMN suspended_at INTEGER NOT NULL DEFAULT 0');
+        $pdo->exec("ALTER TABLE users ADD COLUMN suspend_note TEXT NOT NULL DEFAULT ''");
+    }
+    if (!in_array('socks_blocked', $cols, true)) {
+        $pdo->exec('ALTER TABLE users ADD COLUMN socks_blocked INTEGER NOT NULL DEFAULT 0');
+    }
+    $pdo->exec('CREATE TABLE IF NOT EXISTS account_events (id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL, at INTEGER NOT NULL, action TEXT NOT NULL, note TEXT NOT NULL DEFAULT \'\')');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS account_events_user ON account_events(user_id, at)');
+}
+
+function account_suspended(array $user): bool
+{
+    return (int) ($user['suspended_at'] ?? 0) > 0;
+}
+
+/** The sentence a suspended customer sees everywhere. */
+function suspended_message(array $user): string
+{
+    $note = trim((string) ($user['suspend_note'] ?? ''));
+    $contact = trim((string) cfg('support_contact', ''));
+    return 'Your Veilo account is suspended' . ($note !== '' ? ': ' . rtrim($note, '.') . '.' : '.')
+        . ($contact !== '' ? ' Contact ' . $contact . ' if you think this is a mistake.' : ' Contact us if you think this is a mistake.');
+}
+
+/** Throws the customer-facing reason when the account may not start or change a service. */
+function refuse_if_suspended(array $user): void
+{
+    if (account_suspended($user)) {
+        throw new RuntimeException(suspended_message($user));
+    }
+}
+
+function log_account_event(int $userId, string $action, string $note = ''): void
+{
+    db()->prepare('INSERT INTO account_events(user_id, at, action, note) VALUES (?,?,?,?)')
+        ->execute([$userId, time(), $action, mb_substr($note, 0, 300)]);
+}
+
+/** Newest first, keyed by user id; for the admin table. */
+function account_events_by_user(array $userIds, int $perUser = 3): array
+{
+    if (!$userIds) {
+        return [];
+    }
+    $q = db()->query('SELECT * FROM account_events WHERE user_id IN (' . implode(',', array_map('intval', $userIds)) . ') ORDER BY at DESC, id DESC');
+    $out = [];
+    foreach ($q->fetchAll() as $ev) {
+        if (count($out[$ev['user_id']] ?? []) < $perUser) {
+            $out[$ev['user_id']][] = $ev;
+        }
+    }
+    return $out;
+}
+
+function reload_user(int $id): array
+{
+    $q = db()->prepare('SELECT * FROM users WHERE id = ?');
+    $q->execute([$id]);
+    return $q->fetch() ?: throw new RuntimeException('Customer not found.');
+}
+
+/** Stops every proxy connection and signs out every browser computer; data and days are kept. */
+function suspend_account(array $user, string $note, ?Panel $panel = null): void
+{
+    db()->prepare('UPDATE users SET suspended_at = ?, suspend_note = ? WHERE id = ?')->execute([time(), mb_substr(trim($note), 0, 200), $user['id']]);
+    db()->prepare('DELETE FROM browser_devices WHERE user_id = ?')->execute([$user['id']]);
+    log_account_event((int) $user['id'], 'suspended', $note);
+    if (!empty($user['client_email'])) {
+        $panel ??= Panel::fromConfig();
+        $panel->updateClient((string) $user['client_email'], ['enable' => false]);
+        sync_location_usage(reload_user((int) $user['id']), $panel);
+    }
+}
+
+function resume_account(array $user, ?Panel $panel = null): void
+{
+    db()->prepare("UPDATE users SET suspended_at = 0, suspend_note = '' WHERE id = ?")->execute([$user['id']]);
+    log_account_event((int) $user['id'], 'resumed');
+    if (!empty($user['client_email'])) {
+        $panel ??= Panel::fromConfig();
+        $s = panel_client_stats($panel)[(string) $user['client_email']] ?? null;
+        if ($s) {
+            $expiry = (int) $s['expiryTime'];
+            $total = (int) $s['total'];
+            $live = ($expiry <= 0 || $expiry > microtime(true) * 1000) && ($total === 0 || (int) $s['up'] + (int) $s['down'] < $total);
+            $panel->updateClient((string) $user['client_email'], ['enable' => $live]);
+        }
+        sync_location_usage(reload_user((int) $user['id']), $panel);
+    }
+}
+
+function set_socks_blocked(array $user, bool $blocked, ?Panel $panel = null): void
+{
+    if ($blocked && !empty($user['socks_on'])) {
+        socks_turn_off($user, $panel);
+    }
+    db()->prepare('UPDATE users SET socks_blocked = ? WHERE id = ?')->execute([$blocked ? 1 : 0, $user['id']]);
+    log_account_event((int) $user['id'], $blocked ? 'socks blocked' : 'socks allowed');
+}
+
+/** Ends the browser plan now and signs out every computer. The used trial stays used. */
+function revoke_browser_licence(array $user): void
+{
+    db()->prepare('UPDATE users SET browser_until = ? WHERE id = ? AND browser_until > ?')->execute([time(), $user['id'], time()]);
+    db()->prepare('DELETE FROM browser_devices WHERE user_id = ?')->execute([$user['id']]);
+    log_account_event((int) $user['id'], 'browser revoked');
+}

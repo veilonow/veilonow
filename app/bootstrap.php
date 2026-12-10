@@ -26,6 +26,7 @@ require APP_DIR . '/wallet.php';
 require APP_DIR . '/premium.php';
 require APP_DIR . '/socks.php';
 require APP_DIR . '/wireguard.php';
+require APP_DIR . '/moderation.php';
 
 /** Cached settings; save_config() passes the new array so later reads in the request see it. */
 function config(?array $saved = null): array
@@ -164,6 +165,7 @@ function db(): PDO
     premium_tables($pdo);
     socks_tables($pdo);
     wireguard_tables($pdo);
+    moderation_tables($pdo);
     seed_packages($pdo);
     seed_routes($pdo);
     migrate_packages_v2($pdo);

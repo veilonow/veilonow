@@ -51,6 +51,7 @@ function wireguard_turn_on(array $user, ?Panel $panel = null): void
     if (!wireguard_available()) {
         throw new RuntimeException('WireGuard is not available right now.');
     }
+    refuse_if_suspended($user);
     if (empty($user['client_email'])) {
         throw new RuntimeException('Start a proxy plan or the free trial first.');
     }

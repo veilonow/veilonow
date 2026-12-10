@@ -53,6 +53,10 @@ function socks_turn_on(array $user, ?Panel $panel = null): void
     if (!socks_available()) {
         throw new RuntimeException('SOCKS5 is not available right now.');
     }
+    refuse_if_suspended($user);
+    if (!empty($user['socks_blocked'])) {
+        throw new RuntimeException('SOCKS5 is turned off for your account. Contact us if you think this is a mistake.');
+    }
     if (empty($user['client_email']) || empty($user['sub_id'])) {
         throw new RuntimeException('Start a proxy plan or the free trial first.');
     }
